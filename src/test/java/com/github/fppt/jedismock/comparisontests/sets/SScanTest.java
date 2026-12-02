@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ScanParams;
 import redis.clients.jedis.resps.ScanResult;
@@ -13,11 +13,11 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static redis.clients.jedis.params.ScanParams.SCAN_POINTER_START;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class SScanTest {
     private static final String key = "sscankey";
 
-    @TestTemplate
+    @Test
     public void sscanReturnsAllValues(Jedis jedis) {
         String[] values = new String[20];
         for (int i = 0; i < 20; i++) {
@@ -32,7 +32,7 @@ public class SScanTest {
                 .hasSize(20);
     }
 
-    @TestTemplate
+    @Test
     public void sscanReturnsPartialSet(Jedis jedis) {
         final int elementsNumber = 1120;
         String[] values = new String[elementsNumber];
@@ -45,7 +45,7 @@ public class SScanTest {
         assertThat(result.getCursor()).isNotEqualTo(SCAN_POINTER_START);
     }
 
-    @TestTemplate
+    @Test
     public void sscanReturnsMatchingSet(Jedis jedis) {
         String[] values = new String[9];
         for (int i = 0; i < 9; i++) {
@@ -60,7 +60,7 @@ public class SScanTest {
         assertThat(result.getResult()).containsExactly(values[0]);
     }
 
-    @TestTemplate
+    @Test
     public void sscanIterates(Jedis jedis) {
         final int numOfElements = 1145;
 

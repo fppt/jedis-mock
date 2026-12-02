@@ -1,10 +1,11 @@
 package com.github.fppt.jedismock.comparisontests.hashes;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.Skip;
 import org.assertj.core.api.SoftAssertions;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.args.ExpiryOption;
@@ -16,9 +17,10 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.stream.Stream;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.*;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class HashValuesExpirationTest {
     @BeforeEach
     public void setUp(Jedis jedis) {
@@ -26,21 +28,21 @@ public class HashValuesExpirationTest {
         jedis.hset("mykey", "field2", "world");
     }
 
-    @TestTemplate
+    @Test
     void hexpireNonExistingKey(Jedis jedis) {
         List<Long> hexpire = jedis.hexpire("no-key", 20,
                 ExpiryOption.NX, "field1", "field2");
         assertThat(hexpire).containsExactly(-2L, -2L);
     }
 
-    @TestTemplate
+    @Test
     void hpexpireNonExistingKey(Jedis jedis) {
         List<Long> hexpire = jedis.hpexpire("no-key", 20,
                 ExpiryOption.NX, "field1", "field2");
         assertThat(hexpire).containsExactly(-2L, -2L);
     }
 
-    @TestTemplate
+    @Test
     void hexpireExistingKey(Jedis jedis) throws InterruptedException {
         List<Long> hexpire = jedis.hexpire("mykey", 1, "field1", "field2", "field3");
         assertThat(hexpire).containsExactly(1L, 1L, -2L);
@@ -48,7 +50,7 @@ public class HashValuesExpirationTest {
         assertThat(jedis.hgetAll("mykey")).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void hpexpireExistingKey(Jedis jedis) throws InterruptedException {
         List<Long> hexpire = jedis.hpexpire("mykey", 10, "field1", "field2", "field3");
         assertThat(hexpire).containsExactly(1L, 1L, -2L);
@@ -57,7 +59,7 @@ public class HashValuesExpirationTest {
     }
 
 
-    @TestTemplate
+    @Test
     void hexpirePartial(Jedis jedis) throws InterruptedException {
         assertThat(jedis.hlen("mykey")).isEqualTo(2);
         List<Long> hexpire = jedis.hexpire("mykey", 1, "field1");
@@ -66,7 +68,7 @@ public class HashValuesExpirationTest {
         assertThat(jedis.hkeys("mykey")).containsExactly("field2");
     }
 
-    @TestTemplate
+    @Test
     void hpexpirePartial(Jedis jedis) throws InterruptedException {
         assertThat(jedis.hlen("mykey")).isEqualTo(2);
         List<Long> hexpire = jedis.hpexpire("mykey", 10, "field1");
@@ -75,7 +77,7 @@ public class HashValuesExpirationTest {
         assertThat(jedis.hkeys("mykey")).containsExactly("field2");
     }
 
-    @TestTemplate
+    @Test
     void hpersistPartial(Jedis jedis) throws InterruptedException {
         jedis.hexpire("mykey", 300, "field1", "field2");
         Thread.sleep(1000);
@@ -89,20 +91,20 @@ public class HashValuesExpirationTest {
         assertThat(httlList.get(0)).isGreaterThan(200);
     }
 
-    @TestTemplate
+    @Test
     void hpersistNonExistent(Jedis jedis) {
         List<Long> result = jedis.hpersist("non-existing", "field2");
         assertThat(result).containsExactly(-2L);
     }
 
-    @TestTemplate
+    @Test
     void hpersistFields(Jedis jedis) {
         jedis.hexpire("mykey", 100, "field1");
         List<Long> result = jedis.hpersist("mykey", "field1", "field2", "field3");
         assertThat(result).containsExactly(1L, -1L, -2L);
     }
 
-    @TestTemplate
+    @Test
     void hexpireNonExisting(Jedis jedis) {
         assertThat(jedis.hexpireTime("non-existing", "field3"))
                 .containsExactly(-2L);
@@ -112,7 +114,7 @@ public class HashValuesExpirationTest {
                 .containsExactly(-1L);
     }
 
-    @TestTemplate
+    @Test
     void hexpireAt(Jedis jedis) {
         long expireAt = Long.parseLong(jedis.time().get(0)) + 1234;
         jedis.hexpireAt("mykey", expireAt, "field2");
@@ -120,7 +122,7 @@ public class HashValuesExpirationTest {
                 .containsExactly(-1L, expireAt);
     }
 
-    @TestTemplate
+    @Test
     public void hpexpireNonExisting(Jedis jedis) {
         assertThat(jedis.hpexpireTime("non-existing", "field3"))
                 .containsExactly(-2L);
@@ -130,7 +132,7 @@ public class HashValuesExpirationTest {
                 .containsExactly(-1L);
     }
 
-    @TestTemplate
+    @Test
     public void hpexpireAt(Jedis jedis) {
         List<String> time = jedis.time();
         long expireAt = Long.parseLong(time.get(0)) * 1000
@@ -141,7 +143,7 @@ public class HashValuesExpirationTest {
                 .containsExactly(-1L, expireAt);
     }
 
-    @TestTemplate
+    @Test
     void notEnoughArguments(Jedis jedis) {
         SoftAssertions softly = new SoftAssertions();
         Stream.of(
@@ -157,7 +159,10 @@ public class HashValuesExpirationTest {
         softly.assertAll();
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "Omitting FIELDS gives a syntax or field-count error."
+                    + " The expected reply explicitly identifies the missing FIELDS argument.")
     void fieldsArgumentIsMissing(Jedis jedis) {
         SoftAssertions softly = new SoftAssertions();
         Stream.of("hexpire", "hpexpire", "hexpireat", "hpexpireat", "httl", "hpttl",
@@ -176,7 +181,7 @@ public class HashValuesExpirationTest {
         softly.assertAll();
     }
 
-    @TestTemplate
+    @Test
     void hpExpireWithParameters(Jedis jedis) {
         List<Long> hexpire = jedis.hexpire("mykey", 20,
                 "field1", "field2");
@@ -186,20 +191,20 @@ public class HashValuesExpirationTest {
         assertThat(hexpire).containsExactly(0L, 0L);
     }
 
-    @TestTemplate
+    @Test
     void httlNonExistingKey(Jedis jedis) {
         List<Long> hexpire = jedis.httl("no-key", "field1", "field2");
         assertThat(hexpire).containsExactly(-2L, -2L);
     }
 
-    @TestTemplate
+    @Test
     void httlNonExisingField(Jedis jedis) {
         List<Long> hexpire = jedis.httl("mykey", "field1", "field2", "field3");
         assertThat(hexpire).containsExactly(-1L, -1L, -2L);
     }
 
 
-    @TestTemplate
+    @Test
     void hpttl(Jedis jedis) {
         jedis.hexpire("mykey", 10, "field1");
         List<Long> hexpire = jedis.hpttl("mykey", "field1");
@@ -207,13 +212,13 @@ public class HashValuesExpirationTest {
         assertThat(hexpire.get(0)).isGreaterThan(1000);
     }
 
-    @TestTemplate
+    @Test
     void hexpireAtNonExisting(Jedis jedis) {
         List<Long> result = jedis.hexpireAt("foo", 1, "field1");
         assertThat(result).containsExactly(-2L);
     }
 
-    @TestTemplate
+    @Test
     void hexpireAtFields(Jedis jedis) {
         jedis.hexpire("mykey", 100, "field1");
         List<Long> result = jedis.hexpireAt("mykey", 200, ExpiryOption.NX,
@@ -221,7 +226,7 @@ public class HashValuesExpirationTest {
         assertThat(result).containsExactly(0L, 2L, -2L);
     }
 
-    @TestTemplate
+    @Test
     void hexpireAtFieldsOverride(Jedis jedis) {
         jedis.hexpire("mykey", 100, "field1");
         long expireAt = Long.parseLong(jedis.time().get(0)) + 60;
@@ -230,7 +235,7 @@ public class HashValuesExpirationTest {
         assertThat(result).containsExactly(1L, 1L, -2L);
     }
 
-    @TestTemplate
+    @Test
     void hexpireAtInThePast(Jedis jedis) {
         long expireAt = Long.parseLong(jedis.time().get(0)) - 60;
         List<Long> result = jedis.hexpireAt("mykey", expireAt,
@@ -239,20 +244,26 @@ public class HashValuesExpirationTest {
         assertThat(jedis.hexists("mykey", "field1")).isFalse();
     }
 
-    @TestTemplate
+    @Test
     void hexpireWithZeroTime(Jedis jedis) {
         List<Long> result = jedis.hexpire("mykey", 0, "field1");
         assertThat(result).containsExactly(2L);
         assertThat(jedis.hexists("mykey", "field1")).isFalse();
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "HEXPIRE with a negative TTL returns a command-specific invalid expire time error."
+                    + " The expected reply specifies that the TTL must be >= 0.")
     void hexpireWithNegativeTime(Jedis jedis) {
         assertThatThrownBy(() -> jedis.hexpire("mykey", -1, "field1"))
                 .hasMessageContaining("must be >= 0");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "After HEXISTS hides an expired field, HLEN still returns 3."
+                    + " The expected field count after that lookup is 0 to 2.")
     public void lazyExpire(Jedis jedis) throws InterruptedException {
         /*After small period of time, hmaps don't disappear on their own.
          * COUNT does not care about expired fields */
@@ -278,7 +289,7 @@ public class HashValuesExpirationTest {
         assertThat(jedis.exists("myhash")).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void activeExpire(Jedis jedis) throws InterruptedException {
         /*Eventually, hash with all the expired fields disappears */
         do {

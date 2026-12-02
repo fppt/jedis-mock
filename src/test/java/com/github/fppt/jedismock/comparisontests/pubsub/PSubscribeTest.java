@@ -1,9 +1,9 @@
 package com.github.fppt.jedismock.comparisontests.pubsub;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import com.github.fppt.jedismock.util.MockPSubscriber;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
@@ -14,7 +14,7 @@ import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class PSubscribeTest {
 
     static class TestPSubscription implements AutoCloseable {
@@ -41,7 +41,7 @@ public class PSubscribeTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void whenSubscribingToAChannelPublishedMessagesAreReceived(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         String pattern = "n[eo]rm*l?ob";
         String channel = "normaaalbob";

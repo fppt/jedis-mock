@@ -1,10 +1,11 @@
 package com.github.fppt.jedismock.comparisontests.transactions;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.Skip;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Transaction;
@@ -13,6 +14,7 @@ import redis.clients.jedis.args.ListPosition;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -20,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * value — must still count as touching the key, so a transaction watching it
  * is aborted. A command that turns out to change nothing must not abort one.
  */
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class WatchInPlaceMutationTest {
 
     private static final String KEY = "watched_list";
@@ -46,7 +48,7 @@ public class WatchInPlaceMutationTest {
         return transaction.exec();
     }
 
-    @TestTemplate
+    @Test
     public void inPlaceListMutationsAbortAWatchingTransaction(Jedis jedis) {
         jedis.rpush(KEY, "a", "b", "c");
         assertThat(execAfterInterference(jedis, other -> other.lset(KEY, 0, "z")))
@@ -68,7 +70,7 @@ public class WatchInPlaceMutationTest {
                 .as("LTRIM must abort").isNull();
     }
 
-    @TestTemplate
+    @Test
     public void removingAnAbsentElementDoesNotAbortAWatchingTransaction(Jedis jedis) {
         jedis.rpush(KEY, "a", "b", "c");
         //LREM only counts as touching the key when it removed something
@@ -76,7 +78,10 @@ public class WatchInPlaceMutationTest {
                 .as("no-op LREM must not abort").isNotNull();
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "A no-op LTRIM leaves the watched key unmodified and EXEC returns [OK]."
+                    + " The expected EXEC result is null.")
     public void trimmingNothingStillAbortsAWatchingTransaction(Jedis jedis) {
         jedis.rpush(KEY, "a", "b", "c");
         //Unlike LREM, LTRIM signals the key as modified unconditionally, even

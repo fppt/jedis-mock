@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ZAddParams;
@@ -17,10 +17,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * event depending on an option, commands whose source and destination are the
  * same key, and writes whose result happens to equal what was already stored.
  */
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class KeyspaceNotificationEdgeCasesTest {
 
-    @TestTemplate
+    @Test
     public void zaddWithIncrOptionPublishesZincr(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Ez")) {
             jedis.zadd("z", 1, "m");
@@ -33,7 +33,7 @@ public class KeyspaceNotificationEdgeCasesTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void movingAMemberOntoItsOwnSetPublishesNothing(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Esg")) {
             jedis.sadd("s", "m");
@@ -45,7 +45,7 @@ public class KeyspaceNotificationEdgeCasesTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void rangestoreFromAMissingSourcePublishesDelForTheDestination(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Ezg")) {
             jedis.zadd("dest", 1, "m");
@@ -58,7 +58,7 @@ public class KeyspaceNotificationEdgeCasesTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void setrangeWritingTheSameBytesStillPublishes(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$")) {
             jedis.set("k", "abc");
@@ -70,7 +70,7 @@ public class KeyspaceNotificationEdgeCasesTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void setrangeWithAnEmptyValuePublishesNothing(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$")) {
             jedis.set("k", "abc");
@@ -81,7 +81,7 @@ public class KeyspaceNotificationEdgeCasesTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void appendOfAnEmptyValueStillPublishes(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$")) {
             jedis.set("k", "abc");
@@ -92,7 +92,7 @@ public class KeyspaceNotificationEdgeCasesTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void rotatingAListOntoItselfPublishesBothEnds(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Elg")) {
             jedis.rpush("l", "a", "b");

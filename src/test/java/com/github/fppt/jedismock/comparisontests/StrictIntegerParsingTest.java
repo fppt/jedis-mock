@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests;
 
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 
@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * surrounding whitespace are all rejected. These are shared by every command
  * that takes an integer, so they are tested once here rather than per command.
  */
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class StrictIntegerParsingTest {
 
     private static final String NOT_AN_INTEGER = "ERR value is not an integer or out of range";
@@ -27,7 +27,7 @@ public class StrictIntegerParsingTest {
         jedis.rpush("mylist", "a", "b", "c");
     }
 
-    @TestTemplate
+    @Test
     public void leadingPlusIsRejected(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.INCRBY, "n", "+1"))
                 .hasMessage(NOT_AN_INTEGER);
@@ -41,7 +41,7 @@ public class StrictIntegerParsingTest {
                 .hasMessage(NOT_AN_OFFSET);
     }
 
-    @TestTemplate
+    @Test
     public void leadingZeroIsRejected(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.INCRBY, "n", "01"))
                 .hasMessage(NOT_AN_INTEGER);
@@ -53,7 +53,7 @@ public class StrictIntegerParsingTest {
                 .hasMessage(NOT_AN_OFFSET);
     }
 
-    @TestTemplate
+    @Test
     public void negativeZeroAndWhitespaceAreRejected(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.INCRBY, "n", "-0"))
                 .hasMessage(NOT_AN_INTEGER);
@@ -65,7 +65,7 @@ public class StrictIntegerParsingTest {
                 .hasMessage(NOT_AN_INTEGER);
     }
 
-    @TestTemplate
+    @Test
     public void wellFormedIntegersAreStillAccepted(Jedis jedis) {
         assertThat(jedis.incrBy("n", -5)).isEqualTo(5);
         assertThat(jedis.incrBy("n", 0)).isEqualTo(5);

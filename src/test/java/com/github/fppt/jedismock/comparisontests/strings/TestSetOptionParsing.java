@@ -1,9 +1,9 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import org.assertj.core.api.SoftAssertions;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 
@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * once the list parses does the value get converted (ERR value is not an
  * integer) and then range-checked (ERR invalid expire time).
  */
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class TestSetOptionParsing {
 
     private static final String SYNTAX_ERROR = "ERR syntax error";
@@ -48,7 +48,7 @@ public class TestSetOptionParsing {
                 .hasMessage(SYNTAX_ERROR);
     }
 
-    @TestTemplate
+    @Test
     public void unknownOptionIsASyntaxError(Jedis jedis) {
         //The case from the native suite: "Extended SET can detect syntax errors"
         assertThatThrownBy(() -> set(jedis, "foo", "bar", "non-existing-option"))
@@ -56,7 +56,7 @@ public class TestSetOptionParsing {
         assertThat(jedis.exists("foo")).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void conflictingOptionsAreASyntaxError(Jedis jedis) {
         SoftAssertions softly = new SoftAssertions();
         //NX and XX are mutually exclusive, in either order
@@ -75,7 +75,7 @@ public class TestSetOptionParsing {
         softly.assertAll();
     }
 
-    @TestTemplate
+    @Test
     public void repeatingTheSameOptionIsAllowedAndTheLastWins(Jedis jedis) {
         assertThat(setReply(jedis, "foo", "bar", "ex", "10", "ex", "200")).isEqualTo("OK");
         assertThat(jedis.ttl("foo")).isEqualTo(200L);
@@ -85,7 +85,7 @@ public class TestSetOptionParsing {
         assertThat(setReply(jedis, "foo", "bar", "nx", "nx")).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void expirationOptionRequiresAnArgument(Jedis jedis) {
         SoftAssertions softly = new SoftAssertions();
         assertSyntaxError(softly, jedis, "foo", "bar", "ex");
@@ -97,7 +97,7 @@ public class TestSetOptionParsing {
         softly.assertAll();
     }
 
-    @TestTemplate
+    @Test
     public void expirationOptionSwallowsWhateverFollowsIt(Jedis jedis) {
         //"nx" here is consumed as EX's argument, not treated as an option, so
         //this fails on the conversion rather than on the syntax
@@ -105,7 +105,7 @@ public class TestSetOptionParsing {
                 .hasMessage(NOT_AN_INTEGER);
     }
 
-    @TestTemplate
+    @Test
     public void optionsAreCaseInsensitive(Jedis jedis) {
         assertThat(setReply(jedis, "foo", "bar", "Ex", "10")).isEqualTo("OK");
         assertThat(jedis.ttl("foo")).isEqualTo(10L);
@@ -114,7 +114,7 @@ public class TestSetOptionParsing {
         assertThat(setReply(jedis, "foo3", "bar", "pXaT", "99999999999999")).isEqualTo("OK");
     }
 
-    @TestTemplate
+    @Test
     public void syntaxErrorIsReportedBeforeTheExpirationIsExamined(Jedis jedis) {
         SoftAssertions softly = new SoftAssertions();
         //Each of these has both a bad option and an unusable expiration; the
@@ -125,7 +125,7 @@ public class TestSetOptionParsing {
         softly.assertAll();
     }
 
-    @TestTemplate
+    @Test
     public void nonIntegerExpirationIsReportedBeforeItsRange(Jedis jedis) {
         SoftAssertions softly = new SoftAssertions();
         softly.assertThatThrownBy(() -> set(jedis, "foo", "bar", "ex", "notanumber"))
@@ -137,7 +137,7 @@ public class TestSetOptionParsing {
         softly.assertAll();
     }
 
-    @TestTemplate
+    @Test
     public void nonPositiveExpirationIsRejected(Jedis jedis) {
         SoftAssertions softly = new SoftAssertions();
         for (String option : new String[]{"ex", "px", "exat", "pxat"}) {
@@ -151,14 +151,14 @@ public class TestSetOptionParsing {
         softly.assertAll();
     }
 
-    @TestTemplate
+    @Test
     public void wrongNumberOfArgumentsIsNotASyntaxError(Jedis jedis) {
         String message = "ERR wrong number of arguments for 'set' command";
         assertThatThrownBy(() -> set(jedis)).hasMessage(message);
         assertThatThrownBy(() -> set(jedis, "foo")).hasMessage(message);
     }
 
-    @TestTemplate
+    @Test
     public void getCombinesWithEveryOtherOption(Jedis jedis) {
         jedis.set("foo", "old");
         assertThat(setReply(jedis, "foo", "a", "get")).isEqualTo("old");
@@ -170,7 +170,7 @@ public class TestSetOptionParsing {
         assertThat(jedis.ttl("foo")).isEqualTo(10L);
     }
 
-    @TestTemplate
+    @Test
     public void aRejectedCommandWritesNothing(Jedis jedis) {
         jedis.set("foo", "original");
         assertThatThrownBy(() -> set(jedis, "foo", "replacement", "badoption"))

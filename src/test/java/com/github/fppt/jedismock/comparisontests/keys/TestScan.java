@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.keys;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ScanParams;
 import redis.clients.jedis.resps.ScanResult;
@@ -10,10 +10,10 @@ import redis.clients.jedis.resps.ScanResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static redis.clients.jedis.params.ScanParams.SCAN_POINTER_START;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class TestScan {
 
-    @TestTemplate
+    @Test
     public void scanReturnsAllKey(Jedis jedis) {
         String key = "scankey:111";
         String key2 = "scankey:222";
@@ -27,7 +27,7 @@ public class TestScan {
         assertThat(result.getResult()).containsExactlyInAnyOrder(key, key2);
     }
 
-    @TestTemplate
+    @Test
     public void scanReturnsMatchingKey(Jedis jedis) {
         String key = "scankeymatch:111";
         String key2 = "scankeymatch:222";
@@ -42,7 +42,7 @@ public class TestScan {
         assertThat(result.getResult()).containsExactly(key);
     }
 
-    @TestTemplate
+    @Test
     public void scanIterates(Jedis jedis) {
         String value = "myvalue";
         for (int i = 0; i < 20; i++) {
@@ -55,7 +55,7 @@ public class TestScan {
         assertThat(result.getCursor()).isNotEqualTo(SCAN_POINTER_START);
     }
 
-    @TestTemplate
+    @Test
     public void scanDoesNotReturnExpiredKeys(Jedis jedis) throws InterruptedException {
         jedis.hset("test", "key", "value");
         jedis.expire("test", 1L);

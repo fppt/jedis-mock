@@ -1,10 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.scripting;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import com.github.fppt.jedismock.comparisontests.TestErrorMessages;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -35,10 +35,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * commands rejected with BUSY during {@code MULTI} dirty the transaction, while
  * the transaction-control commands themselves are still serviced.
  */
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class ScriptTimeoutMultiComparisonTest {
 
-    @TestTemplate
+    @Test
     public void multiAndScriptTimeout(Jedis jedis, HostAndPort hostAndPort) {
         jedis.configSet("lua-time-limit", "50");
         jedis.set("xx", "1");

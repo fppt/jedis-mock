@@ -1,10 +1,11 @@
 package com.github.fppt.jedismock.comparisontests.hashes;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.comparisontests.notifications.NotificationCollector;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static com.github.fppt.jedismock.comparisontests.notifications.NotificationCollector.collectorFor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -26,7 +28,7 @@ import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.InstanceOfAssertFactories.LONG;
 import static redis.clients.jedis.params.HSetExParams.hSetExParams;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class HSetExOperationTest {
 
     private final String HASH = "hash";
@@ -44,7 +46,7 @@ public class HSetExOperationTest {
         jedis.flushAll();
     }
 
-    @TestTemplate
+    @Test
     public void hSetExCanUnconditionallySetASingleFieldWithNoExpiry(Jedis jedis) {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
 
@@ -54,7 +56,7 @@ public class HSetExOperationTest {
         assertThat(jedis.httl(HASH, FIELD_1)).containsExactly(-1L);
     }
 
-    @TestTemplate
+    @Test
     public void hSetExCanUnconditionallySetMultipleFieldsWithNoExpiry(Jedis jedis) {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
 
@@ -64,7 +66,7 @@ public class HSetExOperationTest {
         assertThat(jedis.httl(HASH, FIELD_1, FIELD_2)).containsOnly(-1L);
     }
 
-    @TestTemplate
+    @Test
     public void hSetExCanUnconditionallySetMultipleFieldsWithExpiry(Jedis jedis) {
         assertThat(List.of(
                 hSetExParams().ex(100),
@@ -81,7 +83,7 @@ public class HSetExOperationTest {
         });
     }
 
-    @TestTemplate
+    @Test
     public void hSetExCanUnconditionallySetMultipleFieldsWithoutAlteringExistingTtls(Jedis jedis) {
         jedis.hset(HASH, Map.of(FIELD_1, VALUE_1, FIELD_2, VALUE_2, FIELD_3, VALUE_3));
         jedis.hexpire(HASH, 100, FIELD_1);
@@ -105,7 +107,7 @@ public class HSetExOperationTest {
         assertThat(jedis.ttl(HASH)).isEqualTo(-1);
     }
 
-    @TestTemplate
+    @Test
     public void hSetExErasesExistingTtlsByDefault(Jedis jedis) {
         jedis.hset(HASH, Map.of(FIELD_1, VALUE_1, FIELD_2, VALUE_2, FIELD_3, VALUE_3));
         jedis.hexpire(HASH, 100, FIELD_1);
@@ -128,7 +130,7 @@ public class HSetExOperationTest {
         );
     }
 
-    @TestTemplate
+    @Test
     public void hSetExDeletesFieldsWithZeroOrPastExpiry(Jedis jedis) {
         assertThat(List.of(
                 hSetExParams().ex(0),
@@ -147,7 +149,7 @@ public class HSetExOperationTest {
         });
     }
 
-    @TestTemplate
+    @Test
     public void hSetExCanSetFieldsOnlyIfNoneOfThemExist(Jedis jedis) {
         assertThat(List.of(
                 Map.<String, String>of(),
@@ -181,7 +183,7 @@ public class HSetExOperationTest {
         });
     }
 
-    @TestTemplate
+    @Test
     public void hSetExCanSetFieldsOnlyIfAllOfThemExist(Jedis jedis) {
         assertThat(List.of(
                 Map.<String, String>of(),
@@ -214,7 +216,10 @@ public class HSetExOperationTest {
         });
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "FNX and EX with an empty field set return a numfields validation error."
+                    + " The expected reply reports a wrong number of HSETEX arguments.")
     public void hSetExWithNoFields(Jedis jedis) {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
 
@@ -230,7 +235,10 @@ public class HSetExOperationTest {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "HSETEX with FNX and a missing field value returns a field-count error."
+                    + " The expected reply reports a wrong number of HSETEX arguments.")
     public void hSetExWithMissingValue(Jedis jedis) {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
 
@@ -246,7 +254,7 @@ public class HSetExOperationTest {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void hSetExIgnoresFieldsArgCasing(Jedis jedis) {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
 
@@ -257,7 +265,10 @@ public class HSetExOperationTest {
         assertThat(jedis.hgetAll(HASH)).containsOnly(entry(FIELD_1, VALUE_1), entry(FIELD_2, VALUE_2));
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "A repeated FIELDS clause produces a field-count error."
+                    + " The expected reply reports a wrong number of HSETEX arguments.")
     public void hSetExReturnsErrorWhenFieldsArgIsIncorrect(Jedis jedis) {
         everyArgumentSet(
                 List.of(HASH),
@@ -281,7 +292,10 @@ public class HSetExOperationTest {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "Missing or mismatched HSETEX field counts return a numfields validation error."
+                    + " The expected reply reports the wrong command arity.")
     public void hSetExReturnsErrorWhenNumFieldsIsIncorrect(Jedis jedis) {
         everyArgumentSet(
                 List.of(HASH),
@@ -312,7 +326,10 @@ public class HSetExOperationTest {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "HSETEX with a negative TTL returns a command-specific invalid expire time error."
+                    + " The expected reply specifies that the TTL must be >= 0.")
     public void hSetExReturnsErrorWhenExpirationTimeArgumentIsIncorrect(Jedis jedis) {
         assertThat(List.of("EX", "PX", "EXAT", "PXAT")).allSatisfy(expiryOption -> {
             assertThat(List.of(
@@ -336,7 +353,7 @@ public class HSetExOperationTest {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void hSetExAcceptsPreFieldsOptionsInAnyOrder(Jedis jedis) {
         everyArgumentSet(
                 List.of(HASH, "EX", "1", "FNX", "FIELDS", "1", FIELD_1, VALUE_1),
@@ -350,7 +367,10 @@ public class HSetExOperationTest {
         });
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "HSETEX with both FNX and FXX returns ERR syntax error."
+                    + " The expected reply explicitly reports the conflict between FNX and FXX.")
     public void hSetExRejectsConflictingFnxAndFxx(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.HSETEX, HASH, "FXX", "FNX", "FIELDS", "1", FIELD_1, VALUE_1))
                 .isInstanceOf(JedisDataException.class)
@@ -359,7 +379,10 @@ public class HSetExOperationTest {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "HSETEX accepts repeated copies of one expiration option and applies the last TTL."
+                    + " The test expects the repeated option to be rejected.")
     public void hSetExRejectsConflictingExpiryOptions(Jedis jedis) {
         List<List<String>> options = List.of(
                 List.of("EX", "100"),
@@ -385,7 +408,7 @@ public class HSetExOperationTest {
         assertThat(jedis.hgetAll(HASH)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void handlesSettingFieldOnLazilyExpiredFieldAndHash(Jedis jedis) {
         everyArgumentSet(
                 List.of(HASH, "EX", "0", "FIELDS", "1", FIELD_1, VALUE_1),
@@ -400,7 +423,7 @@ public class HSetExOperationTest {
         });
     }
 
-    @TestTemplate
+    @Test
     public void hSetExPublishesKeyspaceNotifications(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         jedis.hset(HASH, FIELD_2, VALUE_2);
         jedis.hexpire(HASH, 100, FIELD_2);

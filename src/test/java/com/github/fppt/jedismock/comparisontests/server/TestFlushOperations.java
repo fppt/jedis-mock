@@ -1,15 +1,15 @@
 package com.github.fppt.jedismock.comparisontests.server;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class TestFlushOperations {
-    @TestTemplate
+    @Test
     void whenFlushDBCalled_ensureKeysAreErased(Jedis jedis) {
         jedis.set("foo", "val1");
         jedis.set("bar", "val2");
@@ -18,7 +18,7 @@ public class TestFlushOperations {
         assertThat(jedis.dbSize()).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     void whenFlushAllCalled_ensureAllDatabasesAreErased(Jedis jedis) {
         for (int i = 0; i < 3; i++) {
             jedis.select(i);

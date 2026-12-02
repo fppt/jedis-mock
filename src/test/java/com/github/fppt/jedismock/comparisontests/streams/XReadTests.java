@@ -1,10 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.streams;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.StreamEntryID;
@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.LIST;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class XReadTests {
     private static final Pattern BLOCKED_CLIENTS = Pattern.compile("blocked_clients:(\\d+)");
 
@@ -51,7 +51,7 @@ public class XReadTests {
         scheduledThreadPool.shutdownNow();
     }
 
-    @TestTemplate
+    @Test
     void blockingXREADforStreamThatRanDry(Jedis jedis) throws ExecutionException, InterruptedException {
         jedis.xadd("s", XAddParams.xAddParams().id("666"), Collections.singletonMap("a", "b"));
         jedis.xdel("s", new StreamEntryID(666));
@@ -91,7 +91,7 @@ public class XReadTests {
         future.get();
     }
 
-    @TestTemplate
+    @Test
     void whenAddIsInvokedWithSingleStream_EnsureTemporaryBlockedXreadIsAwaken(Jedis jedis)
             throws ExecutionException, InterruptedException {
         Future<?> blockingReadJob = scheduledThreadPool.submit(() -> {
@@ -136,7 +136,7 @@ public class XReadTests {
         assertThat(blockingReadJob.isCancelled()).isFalse();
     }
 
-    @TestTemplate
+    @Test
     void whenAddIsInvokedWithSeveralStreams_EnsureTemporaryBlockedXreadAwakenImmediately(Jedis jedis)
             throws ExecutionException, InterruptedException {
         Future<?> blockingReadJob = scheduledThreadPool.submit(() -> {
@@ -198,7 +198,7 @@ public class XReadTests {
      * (polling INFO's {@code blocked_clients}) before XADD. A blocked XREAD must
      * be reflected in that count, and must drop back to zero once served.
      */
-    @TestTemplate
+    @Test
     void blockedXreadIsReportedInInfoBlockedClients(Jedis jedis)
             throws ExecutionException, InterruptedException {
         assertThat(blockedClients(jedis)).isZero();
@@ -222,7 +222,7 @@ public class XReadTests {
         return matcher.find() ? Integer.parseInt(matcher.group(1)) : 0;
     }
 
-    @TestTemplate
+    @Test
     void whenLastEntryIsCalledOnEmptyStream_EnsureXaddAwakes(Jedis jedis)
             throws ExecutionException, InterruptedException {
         Future<?> blockingReadJob = scheduledThreadPool.submit(() -> {
@@ -273,7 +273,7 @@ public class XReadTests {
      * deleted): there is no "last entry" in it, so a timed blocking read that
      * nothing interrupts simply expires with an empty reply.
      */
-    @TestTemplate
+    @Test
     void blockingXreadWithLastEntryOnStreamThatRanDryTimesOut(Jedis jedis) {
         jedis.xadd("dry", XAddParams.xAddParams().id(1, 1), Collections.singletonMap("a", "b"));
         jedis.xdel("dry", new StreamEntryID(1, 1));
@@ -290,7 +290,7 @@ public class XReadTests {
      * Same ran-dry stream, but with an infinite block: the reader must survive
      * until XADD delivers a new entry and then receive exactly that entry.
      */
-    @TestTemplate
+    @Test
     void blockingXreadWithLastEntryOnStreamThatRanDryIsAwokenByXadd(Jedis jedis)
             throws ExecutionException, InterruptedException {
         jedis.xadd("dry", XAddParams.xAddParams().id(1, 1), Collections.singletonMap("a", "b"));

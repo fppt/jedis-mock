@@ -1,16 +1,16 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class TestMSetNX {
 
-    @TestTemplate
+    @Test
     public void msetnx(Jedis jedis) {
         assertThat(jedis.msetnx("key1", "Hello", "key2", "there")).isEqualTo(1);
         assertThat(jedis.msetnx("key2", "new", "key3", "world")).isEqualTo(0);

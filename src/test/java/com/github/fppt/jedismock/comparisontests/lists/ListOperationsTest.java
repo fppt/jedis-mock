@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.lists;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -11,24 +11,24 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class ListOperationsTest {
 
-    @TestTemplate
+    @Test
     public void whenUsingRpop_EnsureTheLastElementPushedIsReturned(Jedis jedis) {
         String key = "Another key";
         jedis.rpush(key, "1", "2", "3");
         assertThat(jedis.rpop(key)).isEqualTo("3");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingLpop_EnsureTheFirstElementPushedIsReturned(Jedis jedis) {
         String key = "Another key";
         jedis.rpush(key, "1", "2", "3");
         assertThat(jedis.lpop(key)).isEqualTo("1");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingLpopCount_EnsureAllElementsPushedIsReturned(Jedis jedis) {
         String key = "Another key";
         jedis.rpush(key, "1", "2", "3", "4");
@@ -37,7 +37,7 @@ public class ListOperationsTest {
         assertThat(jedis.lpop(key, 5)).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingRpopCount_EnsureAllElementsPushedIsReturned(Jedis jedis) {
         String key = "Another key";
         jedis.rpush(key, "1", "2", "3", "4");
@@ -46,7 +46,7 @@ public class ListOperationsTest {
         assertThat(jedis.rpop(key, 5)).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingRpoplpush_CorrectResultsAreReturned(Jedis jedis) {
         String list1key = "list 1";
         String list2key = "list 2";
@@ -78,7 +78,7 @@ public class ListOperationsTest {
         assertThat(results2).contains("3", "a", "b", "c");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingLrem_EnsureDeletionsWorkAsExpected(Jedis jedis) {
         String key = "my-super-special-sexy-key";
         String hello = "hello";
@@ -101,7 +101,7 @@ public class ListOperationsTest {
         assertThat(list).contains(hello, foo);
     }
 
-    @TestTemplate
+    @Test
     public void testGetOperation(Jedis jedis) {
         String key = "Another key";
         jedis.rpush(key, "1", "2", "3");
@@ -109,7 +109,7 @@ public class ListOperationsTest {
                 .isInstanceOf(JedisDataException.class);
     }
 
-    @TestTemplate
+    @Test
     public void lpushOnExistingKeyDoesNotClearTtl(Jedis jedis) {
         String key = "mylist";
         jedis.rpush(key, "a");
@@ -120,7 +120,7 @@ public class ListOperationsTest {
         assertThat(jedis.ttl(key)).isGreaterThan(0);
     }
 
-    @TestTemplate
+    @Test
     public void rpushOnExistingKeyDoesNotClearTtl(Jedis jedis) {
         String key = "mylist";
         jedis.rpush(key, "a");

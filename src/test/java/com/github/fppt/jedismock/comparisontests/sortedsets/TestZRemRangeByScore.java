@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -11,17 +11,17 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class TestZRemRangeByScore {
 
     private static final String ZSET_KEY = "myzset";
 
-    @TestTemplate
+    @Test
     public void whenUsingZremrangeByScore_EnsureItReturnsZeroForNonDefinedKey(Jedis jedis) {
         assertThat(jedis.zremrangeByScore(ZSET_KEY, "-inf", "+inf")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZremrangeByScore_EnsureItClearsEverythingWithPlusMinusInfinity(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "one");
         jedis.zadd(ZSET_KEY, 1, "two");
@@ -32,7 +32,7 @@ public class TestZRemRangeByScore {
     }
 
 
-    @TestTemplate
+    @Test
     public void whenUsingZremrangeByScore_EnsureItReturnsSetSizeWhenLowestAndHighestScoresSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -48,7 +48,7 @@ public class TestZRemRangeByScore {
         assertThat(jedis.zrange(ZSET_KEY, 0, -1)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZremrangeByScore_EnsureItRemovesValueWhenIntervalSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -65,7 +65,7 @@ public class TestZRemRangeByScore {
         assertThat(zrangeResult).containsExactly("three");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZremrangeByScore_EnsureItDoesNotRemoveValueWhenExclusiveIntervalSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -82,7 +82,7 @@ public class TestZRemRangeByScore {
         assertThat(zrangeResult).containsExactly("two", "three");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZremrangeByScore_EnsureItRemovesValuesAccordingToSpecifiedInterval(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -107,7 +107,7 @@ public class TestZRemRangeByScore {
     }
 
 
-    @TestTemplate
+    @Test
     public void whenUsingZremrangeByScore_EnsureItThrowsExceptionsWhenStartAndEndHaveWrongFormat(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -123,7 +123,7 @@ public class TestZRemRangeByScore {
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZremrangeByScore_ZCardIsDiminishing(Jedis jedis) {
         jedis.zadd("foo", 1, "bar1");
         jedis.zadd("foo", 2, "bar2");
@@ -132,7 +132,7 @@ public class TestZRemRangeByScore {
         assertThat(jedis.zcard("foo")).isEqualTo(1);
     }
 
-    @TestTemplate
+    @Test
     public void zremrangeByScoreDoesNotClearTtl(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "one");
         jedis.zadd(ZSET_KEY, 2, "two");

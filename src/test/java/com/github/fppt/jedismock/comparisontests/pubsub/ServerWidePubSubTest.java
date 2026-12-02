@@ -1,10 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.pubsub;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import com.github.fppt.jedismock.util.MockPSubscriber;
 import com.github.fppt.jedismock.util.MockSubscriber;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 
@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * regardless of their selected database, and FLUSHDB/FLUSHALL (which
  * only clear the key space) do not affect subscriptions.
  */
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class ServerWidePubSubTest {
 
     static class AckAwareSubscriber extends MockSubscriber {
@@ -122,7 +122,7 @@ public class ServerWidePubSubTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void channelMessageIsDeliveredAcrossDatabases(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscriptionOnDb subscription =
                      new TestSubscriptionOnDb(hostAndPort, 1, "cross_db_channel")) {
@@ -134,7 +134,7 @@ public class ServerWidePubSubTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void patternMessageIsDeliveredAcrossDatabases(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestPSubscriptionOnDb subscription =
                      new TestPSubscriptionOnDb(hostAndPort, 1, "cross_db_*")) {
@@ -146,7 +146,7 @@ public class ServerWidePubSubTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void introspectionSeesSubscribersOnOtherDatabases(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscriptionOnDb subscription =
                      new TestSubscriptionOnDb(hostAndPort, 1, "cross_db_channel");
@@ -159,7 +159,7 @@ public class ServerWidePubSubTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void flushDBDoesNotDropSubscriptions(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscriptionOnDb subscription =
                      new TestSubscriptionOnDb(hostAndPort, 0, "durable_channel");
@@ -174,7 +174,7 @@ public class ServerWidePubSubTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void flushAllDoesNotDropSubscriptions(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscriptionOnDb subscription =
                      new TestSubscriptionOnDb(hostAndPort, 0, "durable_channel");

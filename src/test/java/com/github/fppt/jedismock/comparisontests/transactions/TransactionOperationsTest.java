@@ -1,8 +1,9 @@
 package com.github.fppt.jedismock.comparisontests.transactions;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.Skip;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.CommandArguments;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -13,13 +14,14 @@ import redis.clients.jedis.util.SafeEncoder;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class TransactionOperationsTest {
 
-    @TestTemplate
+    @Test
     public void whenTransactionWithMultiplePushesIsExecuted_EnsureResultsAreSaved(Jedis jedis) {
         String key = "my-list";
         assertThat(jedis.llen(key)).isEqualTo(0);
@@ -33,7 +35,7 @@ public class TransactionOperationsTest {
         assertThat(jedis.llen(key)).isEqualTo(3);
     }
 
-    @TestTemplate
+    @Test
     public void queuedOperationShouldReplyQueued(Jedis jedis) {
         assertThat((byte[]) jedis.sendCommand(Protocol.Command.MULTI)).asString().isEqualTo("OK");
         assertThat((byte[]) jedis.sendCommand(Protocol.Command.SET, "a".getBytes(), "b".getBytes()))
@@ -41,7 +43,10 @@ public class TransactionOperationsTest {
         assertThat((byte[]) jedis.sendCommand(Protocol.Command.DISCARD)).asString().isEqualTo("OK");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "Nested MULTI returns a generic transaction error and makes EXEC abort."
+                    + " The test expects the specific Redis nesting error and successful EXEC.")
     public void multiIsNotAllowedInMulti(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.MULTI)).isInstanceOf(
@@ -50,7 +55,10 @@ public class TransactionOperationsTest {
         jedis.sendCommand(Protocol.Command.EXEC);
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "WATCH inside MULTI returns a generic transaction error and makes EXEC abort."
+                    + " The test expects the specific Redis WATCH error and successful EXEC.")
     public void watchIsNotAllowedInMulti(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.WATCH, "foo")).isInstanceOf(
@@ -59,7 +67,7 @@ public class TransactionOperationsTest {
         jedis.sendCommand(Protocol.Command.EXEC);
     }
 
-    @TestTemplate
+    @Test
     public void flushAllIsTransactional(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThat((byte[]) jedis.sendCommand(Protocol.Command.FLUSHALL))
@@ -67,14 +75,14 @@ public class TransactionOperationsTest {
         assertThat((ArrayList<?>) jedis.sendCommand(Protocol.Command.EXEC)).hasSize(1);
     }
 
-    @TestTemplate
+    @Test
     public void execWithoutMulti(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.EXEC)).isInstanceOf(
                 JedisDataException.class
         ).hasMessage("ERR EXEC without MULTI");
     }
 
-    @TestTemplate
+    @Test
     public void discardTransactionOnError(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         jedis.sendCommand(Protocol.Command.SET, "foo", "bar");
@@ -88,7 +96,7 @@ public class TransactionOperationsTest {
         assertThat((ArrayList<?>) jedis.sendCommand(Protocol.Command.EXEC)).hasSize(0);
     }
 
-    @TestTemplate
+    @Test
     public void whenDiscardIsExecuted_EnsureResultsAreDiscarded(Jedis jedis) {
         String key = "my-list";
         assertThat(jedis.llen(key)).isEqualTo(0L);
@@ -102,7 +110,7 @@ public class TransactionOperationsTest {
         assertThat(jedis.llen(key)).isEqualTo(1);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingTransactionAndTryingToAccessJedis_Throw(Jedis jedis) {
         //Do Something random with Jedis
         assertThat(jedis.get("oobity-oobity-boo")).isNull();
@@ -114,7 +122,7 @@ public class TransactionOperationsTest {
                 .hasMessage("Cannot use Jedis when in Multi. Please use Transaction or reset jedis state.");
     }
 
-    @TestTemplate
+    @Test
     public void commandWithInvalidArgArityIsRejected(Jedis jedis) {
         assertThat(
                 List.of(
@@ -135,7 +143,7 @@ public class TransactionOperationsTest {
         });
     }
 
-    @TestTemplate
+    @Test
     public void multiWithWrongArityInsideTransactionDirtiesIt(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.MULTI, "extra"))
@@ -148,7 +156,7 @@ public class TransactionOperationsTest {
         assertThat(jedis.get("foo")).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void execWithWrongArityDiscardsTransactionNamingTheCause(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.EXEC, "extra"))

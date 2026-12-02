@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.streams;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.StreamEntryID;
 import redis.clients.jedis.params.XAddParams;
@@ -14,11 +14,11 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class XTrimTests {
     private static final Map<String, String> HASH = Collections.singletonMap("a", "b");
 
-    @TestTemplate
+    @Test
     void xtrimXdelAreReflectedByRecordedFirstEntry(Jedis jedis) {
         jedis.xadd("s", XAddParams.xAddParams().id("1-0"), HASH);
         jedis.xadd("s", XAddParams.xAddParams().id("2-0"), HASH);

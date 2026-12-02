@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.lists;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 
@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * passes and the "mock" variant fails -- that contrast is the point of the
  * investigation.
  */
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class BlockingDisconnectComparisonTest {
 
     /**
@@ -62,7 +62,7 @@ public class BlockingDisconnectComparisonTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void blpopIsCancelledWhenClientDisconnects(Jedis jedis, HostAndPort hostAndPort)
             throws InterruptedException {
         String key = "disconnect_blpop_key";
@@ -78,7 +78,7 @@ public class BlockingDisconnectComparisonTest {
         assertThat(jedis.lrange(key, 0, -1)).containsExactly("foo");
     }
 
-    @TestTemplate
+    @Test
     public void brpoplpushIsCancelledWhenClientDisconnects(Jedis jedis, HostAndPort hostAndPort)
             throws InterruptedException {
         String src = "disconnect_brpoplpush_src";
@@ -102,7 +102,7 @@ public class BlockingDisconnectComparisonTest {
      * first client was cancelled, so the second push behaves normally. On the
      * mock, the orphan from the first phase steals the second phase's value.
      */
-    @TestTemplate
+    @Test
     public void orphanedBlockDoesNotLeakIntoReusedKey(Jedis jedis, HostAndPort hostAndPort)
             throws InterruptedException {
         String key = "reused_blocking_key";

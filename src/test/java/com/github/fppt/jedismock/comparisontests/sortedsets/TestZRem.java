@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.HashMap;
@@ -11,12 +11,12 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class TestZRem {
 
     private static final String ZSET_KEY = "myzset";
 
-    @TestTemplate
+    @Test
     public void zRemRemovesKey(Jedis jedis) {
         Map<String, Double> members = new HashMap<>();
         members.put("myvalue1", 10d);
@@ -35,14 +35,14 @@ public class TestZRem {
         assertThat(results).containsExactly("myvalue2");
     }
 
-    @TestTemplate
+    @Test
     public void testZRemLastValue(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "aaa");
         assertThat(jedis.zrem(ZSET_KEY, "aaa")).isEqualTo(1);
         assertThat(jedis.exists(ZSET_KEY)).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void testZRemKeyNotExist(Jedis jedis) {
         assertThat(jedis.zrem(ZSET_KEY, "aaa")).isEqualTo(0);
         assertThat(jedis.exists(ZSET_KEY)).isFalse();

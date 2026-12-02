@@ -1,12 +1,13 @@
 package com.github.fppt.jedismock.comparisontests.functions;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.comparisontests.TestErrorMessages;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.BuilderFactory;
 import redis.clients.jedis.CommandArguments;
@@ -28,6 +29,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static com.github.fppt.jedismock.comparisontests.functions.FunctionUtils.getFunctionCode;
 import static com.github.fppt.jedismock.comparisontests.functions.FunctionUtils.getSingleFunctionLibraryCode;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,7 +39,7 @@ import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.InstanceOfAssertFactories.LONG;
 import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class FunctionTest {
 
     @BeforeEach
@@ -45,7 +47,7 @@ public class FunctionTest {
         jedis.functionFlush();
     }
 
-    @TestTemplate
+    @Test
     void loadWithUnknownArgument(Jedis jedis) {
         assertThatThrownBy(() ->
                 jedis.sendCommand(Protocol.Command.FUNCTION,
@@ -57,7 +59,7 @@ public class FunctionTest {
                 .hasMessage("ERR Unknown option given: foo");
     }
 
-    @TestTemplate
+    @Test
     void rejectsLoadingAnAlreadyExistingLibrary(Jedis jedis) {
         String libraryName = "test";
         jedis.functionLoad(getSingleFunctionLibraryCode("LUA", libraryName, "fun1", "return 'hello'"));
@@ -73,7 +75,7 @@ public class FunctionTest {
                 jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "TeSt", "fun4", "return 'hello'")));
     }
 
-    @TestTemplate
+    @Test
     void rejectsLoadingLibraryWithBadFormatName(Jedis jedis) {
         assertThatNoException().isThrownBy(() ->
                 jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "GOOD_f0rmat", "test", "return 'hello'")));
@@ -96,7 +98,7 @@ public class FunctionTest {
         );
     }
 
-    @TestTemplate
+    @Test
     void rejectsLoadingLibraryWithMissingMetadata(Jedis jedis) {
         assertThat(List.of(
                 "",
@@ -109,7 +111,7 @@ public class FunctionTest {
         );
     }
 
-    @TestTemplate
+    @Test
     void rejectsLoadingLibraryWithUnexistingEngine(Jedis jedis) {
         assertThatNoException().isThrownBy(() ->
                 jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test1", "fun1", "return 'hello'")));
@@ -122,7 +124,7 @@ public class FunctionTest {
                 .hasMessage("ERR Engine 'bad_engine' not found");
     }
 
-    @TestTemplate
+    @Test
     void rejectsLoadingLibraryWithUncompiledScript(Jedis jedis) {
         assertThatThrownBy(() ->
                 jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test", "test", "bad script")))
@@ -130,7 +132,7 @@ public class FunctionTest {
                 .hasMessageStartingWith("ERR Error compiling function: user_function:3: ");
     }
 
-    @TestTemplate
+    @Test
     void libraryCanBeReplaced(Jedis jedis) {
         jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test", "test", "return 'hello1'"));
         assertThat(jedis.fcall("test", List.of(), List.of())).isEqualTo("hello1");
@@ -139,7 +141,7 @@ public class FunctionTest {
         assertThat(jedis.fcall("test", List.of(), List.of())).isEqualTo("hello2");
     }
 
-    @TestTemplate
+    @Test
     void replaceRemovesFunctionsDroppedFromNewVersion(Jedis jedis) {
         jedis.functionLoad(
                 getSingleFunctionLibraryCode("LUA", "test", "fun1", "return 'v1'") +
@@ -159,7 +161,7 @@ public class FunctionTest {
                 .hasMessage("ERR Function not found");
     }
 
-    @TestTemplate
+    @Test
     void replaceRemovesFunctionsWithMixedCaseNamesDroppedFromNewVersion(Jedis jedis) {
         jedis.functionLoad(
                 getSingleFunctionLibraryCode("LUA", "test", "fun1", "return 'v1'") +
@@ -179,7 +181,7 @@ public class FunctionTest {
                 .hasMessage("ERR Function not found");
     }
 
-    @TestTemplate
+    @Test
     void replaceRemovesAllFunctionsWhenNewVersionSharesNoFunctionNames(Jedis jedis) {
         jedis.functionLoad(
                 getSingleFunctionLibraryCode("LUA", "test", "fun1", "return 'v1'") +
@@ -204,7 +206,7 @@ public class FunctionTest {
         assertThat(jedis.fcall("fun3", List.of(), List.of())).isEqualTo("v3");
     }
 
-    @TestTemplate
+    @Test
     void replaceKeepsFunctionWhoseNameOnlyChangedCase(Jedis jedis) {
         jedis.functionLoad(
                 getSingleFunctionLibraryCode("LUA", "test", "fun1", "return 'v1'") +
@@ -220,7 +222,7 @@ public class FunctionTest {
         assertThat(jedis.fcall("fun2", List.of(), List.of())).isEqualTo("v3");
     }
 
-    @TestTemplate
+    @Test
     void librariesCanBeFlushed(Jedis jedis) {
         jedis.functionLoad(
                 getSingleFunctionLibraryCode("LUA", "test", "hi", "return 'hello1'") +
@@ -249,7 +251,7 @@ public class FunctionTest {
         assertThat(jedis.fcall("hi", List.of(), List.of())).isEqualTo("hello2");
     }
 
-    @TestTemplate
+    @Test
     void librariesCanBeDeleted(Jedis jedis) {
         jedis.functionLoad(
                 getSingleFunctionLibraryCode("LUA", "lib1", "hi1", "return 'hello1'") +
@@ -277,7 +279,7 @@ public class FunctionTest {
         assertThat(jedis.fcall("hi", List.of(), List.of())).isEqualTo("hello3");
     }
 
-    @TestTemplate
+    @Test
     void deletingLibraryRemovesFunctionsWithMixedCaseNames(Jedis jedis) {
         jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "lib1", "Hi1", "return 'hello1'"));
         assertThat(jedis.fcall("hi1", List.of(), List.of())).isEqualTo("hello1");
@@ -290,7 +292,7 @@ public class FunctionTest {
                 .hasMessage("ERR Function not found");
     }
 
-    @TestTemplate
+    @Test
     void rejectsDeletingNonExistentLibrary(Jedis jedis) {
         assertThatThrownBy(() ->
                 jedis.functionDelete("does_not_exist"))
@@ -298,21 +300,21 @@ public class FunctionTest {
                 .hasMessage("ERR Library not found");
     }
 
-    @TestTemplate
+    @Test
     void rejectsFunctionKillWhenNoFunctionIsRunning(Jedis jedis) {
         assertThatThrownBy(jedis::functionKill)
                 .isInstanceOf(JedisDataException.class)
                 .hasMessage("NOTBUSY No scripts in execution right now.");
     }
 
-    @TestTemplate
+    @Test
     void rejectsBadSubcommand(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.FUNCTION, "bad_subcommand"))
                 .isInstanceOf(JedisDataException.class)
                 .hasMessage("ERR unknown subcommand 'bad_subcommand'. Try FUNCTION HELP.");
     }
 
-    @TestTemplate
+    @Test
     void flushAllAndFlushDbDoNotFlushFunctions(Jedis jedis) {
         assertThat(jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test", "test", "return 'hello'"))).isEqualTo("test");
         assertThat(jedis.fcall("test", List.of(), List.of())).isEqualTo("hello");
@@ -324,7 +326,10 @@ public class FunctionTest {
         assertThat(jedis.fcall("test", List.of(), List.of())).isEqualTo("hello");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "PING replies BUSY Valkey, and the killed call reports FUNCTION KILL."
+                    + " The expected replies use BUSY Redis and SCRIPT KILL.")
     void killCommandStopsRunningFunction(Jedis jedis, HostAndPort hostAndPort) throws InterruptedException {
         jedis.configSet("busy-reply-threshold", "10");
         jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "lib", "test", "local a = 1 while true do a = a + 1 end"));
@@ -366,7 +371,7 @@ public class FunctionTest {
         }
     }
 
-    @TestTemplate
+    @Test
     void registeredFunctionsCanBeListed(Jedis jedis) {
         assertThat(jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test", "hi", "return 'hello'"))).isEqualTo("test");
         assertThat(jedis.functionList()).singleElement().satisfies(libraryInfo -> {
@@ -378,7 +383,7 @@ public class FunctionTest {
         });
     }
 
-    @TestTemplate
+    @Test
     void functionStatsCanBeRetrieved(Jedis jedis) {
         jedis.functionLoad(
                 getSingleFunctionLibraryCode("LUA", "lib1", "hi", "return 'hello'")
@@ -399,7 +404,10 @@ public class FunctionTest {
         );
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "PING during a running function replies BUSY Valkey."
+                    + " The expected BUSY reply identifies Redis.")
     void functionStatsCanBeRetrievedWhileFunctionIsRunning(Jedis jedis, HostAndPort hostAndPort) {
         jedis.configSet("busy-reply-threshold", "1");
         jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test", "test", "local a = 1 while true do a = a + 1 end"));
@@ -438,7 +446,7 @@ public class FunctionTest {
         }
     }
 
-    @TestTemplate
+    @Test
     void rejectsFlushWithBadArgs(Jedis jedis) {
         assertThatNoException().isThrownBy(() -> jedis.functionFlush(FlushMode.SYNC));
         assertThatNoException().isThrownBy(() -> jedis.functionFlush(FlushMode.ASYNC));
@@ -451,7 +459,7 @@ public class FunctionTest {
                 .hasMessage("ERR unknown subcommand or wrong number of arguments for 'FLUSH'. Try FUNCTION HELP.");
     }
 
-    @TestTemplate
+    @Test
     void functionHelpReturnsUsefulInfo(Jedis jedis) {
         CommandArguments commandArgs = new CommandArguments(Protocol.Command.FUNCTION).add(Protocol.Keyword.HELP);
         assertThat(jedis.getConnection().executeCommand(new CommandObject<>(commandArgs, BuilderFactory.STRING_LIST)))
@@ -486,7 +494,10 @@ public class FunctionTest {
                 );
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The invalid callback error names server.register_function."
+                    + " The expected reply names redis.register_function.")
     void functionRegistrationFailureRevertsTheEntireLoad(Jedis jedis) {
         jedis.functionLoad(
                 getSingleFunctionLibraryCode("LUA", "test", "hi1", "return 'hello1'") +
@@ -517,7 +528,7 @@ public class FunctionTest {
         assertThat(jedis.fcall("hi2", List.of(), List.of())).isEqualTo("hello2");
     }
 
-    @TestTemplate
+    @Test
     void rejectsFunctionNameCollisions(Jedis jedis) {
         String collidingFunctionName = "hi1";
         jedis.functionLoad(
@@ -536,7 +547,10 @@ public class FunctionTest {
         assertThat(jedis.fcall("hi2", List.of(), List.of())).isEqualTo("hello2");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "A duplicate function returns 'ERR Function already exists in the library'."
+                    + " The expected reply includes the registration error prefix.")
     void rejectsFunctionNameCollisionsWithinTheLibrary(Jedis jedis) {
         String functionName = "test";
         jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "lib1", functionName, "return 'hello1'"));
@@ -551,7 +565,7 @@ public class FunctionTest {
         assertThat(jedis.fcall(functionName, List.of(), List.of())).isEqualTo("hello1");
     }
 
-    @TestTemplate
+    @Test
     void allowsFunctionNamesDifferingOnlyByCaseWithinTheLibrary(Jedis jedis) {
         // Unlike a literal duplicate name, real Redis does not treat two
         // differently-cased names as a collision at registration time: both
@@ -573,7 +587,10 @@ public class FunctionTest {
                 assertThat(jedis.fcall(name, List.of(), List.of())).isEqualTo(result));
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "A zero-argument registration names server.register_function in the arity error."
+                    + " The expected reply names redis.register_function.")
     void rejectsCallingRegisterFunctionWithInvalidArgs(Jedis jedis) {
         assertThat(Map.of(
                 "", "ERR wrong number of arguments to redis.register_function",
@@ -594,7 +611,7 @@ public class FunctionTest {
         assertThat(jedis.functionList()).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void numbersAreValidFunctionNames(Jedis jedis) {
         assertThat(Map.of(
                 "0", "0",
@@ -612,7 +629,7 @@ public class FunctionTest {
         });
     }
 
-    @TestTemplate
+    @Test
     void sharedFunctionCanAccessDefaultGlobals(Jedis jedis) {
         jedis.functionLoad(
                 """
@@ -631,21 +648,24 @@ public class FunctionTest {
         assertThat(jedis.fcall("f1", List.of(), List.of())).isEqualTo("PONG");
     }
 
-    @TestTemplate
+    @Test
     void cannotAccessStandardGlobalsFromLibraryScript(Jedis jedis) {
         assertThatThrownBy(() -> jedis.functionLoad("#!lua name=lib\nreturn math.random()"))
                 .isInstanceOf(JedisDataException.class)
                 .hasMessage("ERR Error registering functions: ERR user_function:2: Script attempted to access nonexistent global variable 'math'");
     }
 
-    @TestTemplate
+    @Test
     void cannotCallRedisOperationsFromLibraryScript(Jedis jedis) {
         assertThatThrownBy(() -> jedis.functionLoad("#!lua name=lib\nreturn redis.call('ping')"))
                 .isInstanceOf(JedisDataException.class)
                 .hasMessage("ERR Error registering functions: ERR user_function:2: Script attempted to access nonexistent global variable 'call'");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The read-only table error reports @user_function:4."
+                    + " The expected location also includes the function name f1.")
     void rejectsMaliciousAccessAttempt(Jedis jedis) {
         jedis.functionLoad(
                 """
@@ -684,14 +704,14 @@ public class FunctionTest {
                 .hasMessage("ERR redis.register_function can only be called on FUNCTION LOAD command script: f2, on @user_function:10.");
     }
 
-    @TestTemplate
+    @Test
     void rejectsLibraryWithNoFunctions(Jedis jedis) {
         assertThatThrownBy(() -> jedis.functionLoad("#!lua name=lib\nreturn 1"))
                 .isInstanceOfAny(JedisDataException.class)
                 .hasMessage("ERR No functions registered");
     }
 
-    @TestTemplate
+    @Test
     @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void rejectsLibraryThatTakesTooLongToExecute(Jedis jedis) {
         assertThatThrownBy(() -> jedis.functionLoad(
@@ -705,7 +725,7 @@ public class FunctionTest {
                 .hasMessage("ERR Error registering functions: ERR FUNCTION LOAD timeout");
     }
 
-    @TestTemplate
+    @Test
     void functionsCanBeRegisteredViaNamedArguments(Jedis jedis) {
         jedis.functionLoad(
                 """
@@ -724,7 +744,10 @@ public class FunctionTest {
                         .containsOnly(entry("name", "f1"), entry("description", "some desc"), entry("flags", List.of())));
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The non-string registration key error names server.register_function."
+                    + " The expected reply names redis.register_function.")
     void rejectsNonStringNamedArgumentKeys(Jedis jedis) {
         assertThatThrownBy(() -> jedis.functionLoad(
                 """
@@ -745,7 +768,7 @@ public class FunctionTest {
                 .hasMessage("ERR Error registering functions: ERR named argument key given to redis.register_function is not a string");
     }
 
-    @TestTemplate
+    @Test
     void listWithCodeAndLibraryName(Jedis jedis) {
         jedis.functionLoad("#!lua name=other_lib\nredis.register_function('bye', function(keys, args) return 'bye' end)");
         String code = "#!lua name=my_lib\nredis.register_function('hi', function(keys, args) return 'hello' end)";
@@ -759,7 +782,7 @@ public class FunctionTest {
         });
     }
 
-    @TestTemplate
+    @Test
     void rejectsInvalidLibraryName(Jedis jedis) {
         assertThat(List.of(
                 "name=\"foo",
@@ -782,7 +805,7 @@ public class FunctionTest {
         );
     }
 
-    @TestTemplate
+    @Test
     void rejectsInvalidLibraryMetadata(Jedis jedis) {
         assertThat(List.of(
                 "#!",
@@ -796,7 +819,7 @@ public class FunctionTest {
         );
     }
 
-    @TestTemplate
+    @Test
     void quotedLibraryName(Jedis jedis) {
         assertThat(List.of(
                 "name=\"foo\"",
@@ -811,7 +834,10 @@ public class FunctionTest {
         )).isEqualTo("foo"));
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The unavailable register_function error ends with @user_function:5."
+                    + " The expected location also includes the function name f1.")
     void preventsRegisteringFunctionsInsideFunctions(Jedis jedis) {
         jedis.functionLoad(
                 """

@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 
@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * an end that is still negative after adding the length collapses to 0 rather
  * than to "empty", so {@code GETRANGE key 0 -100} returns the first character.
  */
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class TestGetRange {
 
     private static final String NOT_AN_INTEGER = "ERR value is not an integer or out of range";
@@ -58,7 +58,7 @@ public class TestGetRange {
         }
     }
 
-    @TestTemplate
+    @Test
     public void documentationExample(Jedis jedis) {
         jedis.set("mykey", "This is a string");
         assertRange(jedis, "mykey", "0", "3", "This");
@@ -67,7 +67,7 @@ public class TestGetRange {
         assertRange(jedis, "mykey", "10", "100", "string");
     }
 
-    @TestTemplate
+    @Test
     public void typedApiAgreesOnBothNames(Jedis jedis) {
         jedis.set("mykey", "This is a string");
         assertThat(jedis.getrange("mykey", 0, 3)).isEqualTo("This");
@@ -76,7 +76,7 @@ public class TestGetRange {
         assertThat(jedis.substr("mykey", -3, -1)).isEqualTo("ing");
     }
 
-    @TestTemplate
+    @Test
     public void againstNonExistingKeyReturnsEmptyString(Jedis jedis) {
         assertRange(jedis, "nosuchkey", "0", "-1", "");
         assertRange(jedis, "nosuchkey", "0", "100", "");
@@ -85,7 +85,7 @@ public class TestGetRange {
         assertThat(jedis.substr("nosuchkey", 0, -1)).isEqualTo("");
     }
 
-    @TestTemplate
+    @Test
     public void againstStringValue(Jedis jedis) {
         jedis.set("mykey", "Hello World");
         assertRange(jedis, "mykey", "0", "3", "Hell");
@@ -96,7 +96,7 @@ public class TestGetRange {
         assertRange(jedis, "mykey", "-5000", "10000", "Hello World");
     }
 
-    @TestTemplate
+    @Test
     public void againstIntegerEncodedValue(Jedis jedis) {
         jedis.set("mykey", "1234");
         assertRange(jedis, "mykey", "0", "2", "123");
@@ -107,7 +107,7 @@ public class TestGetRange {
         assertRange(jedis, "mykey", "-5000", "10000", "1234");
     }
 
-    @TestTemplate
+    @Test
     public void numericValuesAreSlicedAsTheirDecimalText(Jedis jedis) {
         //Redis stores small integers in an 'int' encoding rather than as bytes,
         //but GETRANGE materialises the decimal text first, so offsets count
@@ -131,7 +131,7 @@ public class TestGetRange {
         assertRange(jedis, "big", "-2", "-1", "07");
     }
 
-    @TestTemplate
+    @Test
     public void againstValueCreatedNumerically(Jedis jedis) {
         //A key that was never written as a string still slices as its text
         jedis.incrBy("counter", 42);
@@ -140,7 +140,7 @@ public class TestGetRange {
         assertRange(jedis, "counter", "-1", "-1", "2");
     }
 
-    @TestTemplate
+    @Test
     public void againstEmptyStringValue(Jedis jedis) {
         jedis.set("mykey", "");
         assertRange(jedis, "mykey", "0", "-1", "");
@@ -148,7 +148,7 @@ public class TestGetRange {
         assertRange(jedis, "mykey", "-1", "-1", "");
     }
 
-    @TestTemplate
+    @Test
     public void singleCharacterRanges(Jedis jedis) {
         jedis.set("mykey", "This is a string");
         assertRange(jedis, "mykey", "0", "0", "T");
@@ -158,7 +158,7 @@ public class TestGetRange {
         assertRange(jedis, "mykey", "16", "16", "");
     }
 
-    @TestTemplate
+    @Test
     public void startAfterEndIsEmpty(Jedis jedis) {
         jedis.set("mykey", "This is a string");
         assertRange(jedis, "mykey", "5", "2", "");
@@ -170,7 +170,7 @@ public class TestGetRange {
         assertRange(jedis, "mykey", "-3", "-20", "");
     }
 
-    @TestTemplate
+    @Test
     public void negativeEndClampsToZeroNotToEmpty(Jedis jedis) {
         jedis.set("mykey", "This is a string");
         //An end still negative after adding the length becomes 0, so these
@@ -181,7 +181,7 @@ public class TestGetRange {
         assertRange(jedis, "mykey", "-100", "-100", "T");
     }
 
-    @TestTemplate
+    @Test
     public void hugeRanges(Jedis jedis) {
         jedis.set("foo", "bar");
         //Github issue #1844: an end past 32 bits must not wrap around
@@ -189,7 +189,7 @@ public class TestGetRange {
         assertRange(jedis, "foo", "-4294967297", "-1", "bar");
     }
 
-    @TestTemplate
+    @Test
     public void longBoundaryOffsets(Jedis jedis) {
         jedis.set("mykey", "This is a string");
         assertRange(jedis, "mykey", "0", "9223372036854775807", "This is a string");
@@ -197,14 +197,14 @@ public class TestGetRange {
         assertRange(jedis, "mykey", "9223372036854775807", "-1", "");
     }
 
-    @TestTemplate
+    @Test
     public void offsetsOutsideLongRangeAreRejected(Jedis jedis) {
         jedis.set("mykey", "This is a string");
         assertRangeFails(jedis, NOT_AN_INTEGER, "mykey", "0", "99999999999999999999");
         assertRangeFails(jedis, NOT_AN_INTEGER, "mykey", "-99999999999999999999", "-1");
     }
 
-    @TestTemplate
+    @Test
     public void nonIntegerOffsetsAreRejected(Jedis jedis) {
         jedis.set("mykey", "This is a string");
         assertRangeFails(jedis, NOT_AN_INTEGER, "mykey", "a", "3");
@@ -213,13 +213,13 @@ public class TestGetRange {
         assertRangeFails(jedis, NOT_AN_INTEGER, "mykey", "", "3");
     }
 
-    @TestTemplate
+    @Test
     public void againstKeyWithWrongType(Jedis jedis) {
         jedis.rpush("mylist", "a");
         assertRangeFails(jedis, WRONG_TYPE, "mylist", "0", "-1");
     }
 
-    @TestTemplate
+    @Test
     public void offsetsAreParsedBeforeTheKeyIsLookedUp(Jedis jedis) {
         jedis.rpush("mylist", "a");
         //The bad offset wins over both WRONGTYPE and the missing key
@@ -227,7 +227,7 @@ public class TestGetRange {
         assertRangeFails(jedis, NOT_AN_INTEGER, "nosuchkey", "a", "b");
     }
 
-    @TestTemplate
+    @Test
     public void wrongNumberOfArgumentsNamesTheCommandAsIssued(Jedis jedis) {
         for (Protocol.Command command : BOTH_NAMES) {
             String name = command.name().toLowerCase();
@@ -243,7 +243,7 @@ public class TestGetRange {
         }
     }
 
-    @TestTemplate
+    @Test
     public void isBinarySafe(Jedis jedis) {
         byte[] key = "bin".getBytes(StandardCharsets.UTF_8);
         byte[] value = {'a', 0, 'b', (byte) 0xff, 'c'};
@@ -255,7 +255,7 @@ public class TestGetRange {
         assertThat(jedis.getrange(key, -2, -1)).isEqualTo(new byte[]{(byte) 0xff, 'c'});
     }
 
-    @TestTemplate
+    @Test
     public void isReadOnly(Jedis jedis) {
         jedis.setex("mykey", 100, "This is a string");
         assertRange(jedis, "mykey", "0", "3", "This");

@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.server;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -15,12 +15,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * the canonical form (the {@code A} alias collapses the classes it covers,
  * and the characters are emitted in a fixed order).
  */
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class NotifyKeyspaceEventsConfigTest {
 
     private static final String PARAM = "notify-keyspace-events";
 
-    @TestTemplate
+    @Test
     public void flagsAreNormalizedOnRead(Jedis jedis) {
         String[][] inputToCanonical = {
                 {"KA", "AK"},
@@ -47,7 +47,7 @@ public class NotifyKeyspaceEventsConfigTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void invalidEventClassCharacterIsRejected(Jedis jedis) {
         jedis.configSet(PARAM, "gKE");
         for (String invalid : new String[]{"Q", "Egq", "K E"}) {

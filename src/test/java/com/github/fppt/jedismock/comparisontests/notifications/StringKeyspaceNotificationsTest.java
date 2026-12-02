@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.SetParams;
@@ -17,10 +17,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code set}, and all four of {@code INCR}, {@code INCRBY}, {@code DECR} and
  * {@code DECRBY} report {@code incrby}.
  */
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class StringKeyspaceNotificationsTest {
 
-    @TestTemplate
+    @Test
     public void assignmentCommandsPublishSet(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$")) {
             jedis.set("s1", "v");
@@ -42,7 +42,7 @@ public class StringKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void bothChannelFamiliesCarryTheSetEvent(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "KE$")) {
             jedis.set("foo", "bar");
@@ -53,7 +53,7 @@ public class StringKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void settingWithExpirationPublishesSetThenExpire(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         //Both classes enabled: the string 'set' is reported before the generic 'expire'
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$g")) {
@@ -71,7 +71,7 @@ public class StringKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void appendAndSetrangePublishTheirOwnEvents(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$")) {
             jedis.append("a1", "abc");
@@ -85,7 +85,7 @@ public class StringKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void allIntegerIncrementsPublishIncrby(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$")) {
             //Redis reports 'incrby' for the decrementing variants too
@@ -104,7 +104,7 @@ public class StringKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void conditionalAssignmentsThatDoNothingAreSilent(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$")) {
             jedis.set("exists", "v");
@@ -120,7 +120,7 @@ public class StringKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void stringClassAloneMasksOtherClasses(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$")) {
             jedis.set("masked", "v");

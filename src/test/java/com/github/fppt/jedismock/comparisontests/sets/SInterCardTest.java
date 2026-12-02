@@ -1,18 +1,18 @@
 package com.github.fppt.jedismock.comparisontests.sets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class SInterCardTest {
 
-    @TestTemplate
+    @Test
     public void wrongNumberOfArguments(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.SINTERCARD))
                 .hasMessage("ERR wrong number of arguments for 'sintercard' command");
@@ -20,7 +20,7 @@ public class SInterCardTest {
                 .hasMessage("ERR wrong number of arguments for 'sintercard' command");
     }
 
-    @TestTemplate
+    @Test
     public void illegalNumkeys(Jedis jedis) {
         jedis.sadd("myset", "a", "b", "c");
 
@@ -44,7 +44,7 @@ public class SInterCardTest {
                 .hasMessage("ERR numkeys should be greater than 0");
     }
 
-    @TestTemplate
+    @Test
     public void numkeysGreaterThanNumberOfArgs(Jedis jedis) {
         jedis.sadd("myset", "a", "b", "c");
         jedis.sadd("myset2", "b", "c", "d");
@@ -60,7 +60,7 @@ public class SInterCardTest {
                 .hasMessage("ERR Number of keys can't be greater than number of args");
     }
 
-    @TestTemplate
+    @Test
     public void syntaxErrors(Jedis jedis) {
         jedis.sadd("myset", "a", "b", "c");
         jedis.sadd("myset2", "b", "c", "d");
@@ -79,7 +79,7 @@ public class SInterCardTest {
                 .hasMessage("ERR syntax error");
     }
 
-    @TestTemplate
+    @Test
     public void illegalLimit(Jedis jedis) {
         jedis.sadd("myset", "a", "b", "c");
 
@@ -114,7 +114,7 @@ public class SInterCardTest {
      * Argument validation happens before any key is looked at, so a syntax
      * error beats the WRONGTYPE a bad key would otherwise produce.
      */
-    @TestTemplate
+    @Test
     public void argumentErrorsWinOverWrongType(Jedis jedis) {
         jedis.set("key1", "x");
 
@@ -130,7 +130,7 @@ public class SInterCardTest {
                 .hasMessage("ERR LIMIT can't be negative");
     }
 
-    @TestTemplate
+    @Test
     public void againstNonSetShouldThrowError(Jedis jedis) {
         jedis.sadd("set", "a", "b", "c");
         jedis.set("key1", "x");
@@ -146,14 +146,14 @@ public class SInterCardTest {
                 .hasMessage("WRONGTYPE Operation against a key holding the wrong kind of value");
     }
 
-    @TestTemplate
+    @Test
     public void againstNonExistingKey(Jedis jedis) {
         assertThat(jedis.sintercard("non-existing-key")).isEqualTo(0);
         assertThat(jedis.sintercard(0, "non-existing-key")).isEqualTo(0);
         assertThat(jedis.sintercard(10, "non-existing-key")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void withTwoSets(Jedis jedis) {
         for (int i = 0; i < 200; i++) {
             jedis.sadd("set1", String.valueOf(i));
@@ -168,7 +168,7 @@ public class SInterCardTest {
         assertThat(jedis.sintercard(10, "set1", "set2")).isEqualTo(6);
     }
 
-    @TestTemplate
+    @Test
     public void againstThreeSets(Jedis jedis) {
         for (int i = 0; i < 200; i++) {
             jedis.sadd("set1", String.valueOf(i));
@@ -185,7 +185,7 @@ public class SInterCardTest {
         assertThat(jedis.sintercard(10, "set1", "set2", "set3")).isEqualTo(3);
     }
 
-    @TestTemplate
+    @Test
     public void emptyIntersectionIsZeroWhateverTheLimit(Jedis jedis) {
         jedis.sadd("e1", "x");
         jedis.sadd("e2", "y");
@@ -194,7 +194,7 @@ public class SInterCardTest {
         assertThat(jedis.sintercard(5, "e1", "e2")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void repeatedKeyIntersectsWithItself(Jedis jedis) {
         jedis.sadd("myset", "a", "b", "c");
 
@@ -203,7 +203,7 @@ public class SInterCardTest {
         assertThat(jedis.sintercard(2, "myset", "myset")).isEqualTo(2);
     }
 
-    @TestTemplate
+    @Test
     public void limitIsCaseInsensitiveAndTheLastOneWins(Jedis jedis) {
         jedis.sadd("myset", "a", "b", "c");
         jedis.sadd("myset2", "a", "b", "c");
@@ -214,7 +214,7 @@ public class SInterCardTest {
                 "2", "myset", "myset2", "LIMIT", "0", "LIMIT", "1")).isEqualTo(1L);
     }
 
-    @TestTemplate
+    @Test
     public void doesNotCreateOrModifyKeys(Jedis jedis) {
         jedis.sadd("myset", "a", "b", "c");
         jedis.sadd("myset2", "b", "c", "d");

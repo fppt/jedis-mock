@@ -1,9 +1,9 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ScanParams;
 import redis.clients.jedis.resps.ScanResult;
@@ -14,7 +14,7 @@ import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class TestZScan {
 
     private static final String ZSET_KEY = "myzset";
@@ -26,7 +26,7 @@ public class TestZScan {
         }
     }
 
-    @TestTemplate
+    @Test
     public void testZScanWithPattern(Jedis jedis) {
         ScanResult<Tuple> result = jedis.zscan(ZSET_KEY, "0", new ScanParams().match("*3"));
         ScanResult<Tuple> expected = new ScanResult<>("0",
@@ -35,7 +35,7 @@ public class TestZScan {
         assertThat(result.getResult()).isEqualTo(expected.getResult());
     }
 
-    @TestTemplate
+    @Test
     public void testZScanAll (Jedis jedis) {
         ScanResult<Tuple> result = jedis.zscan(ZSET_KEY, "0", new ScanParams());
         ScanResult<Tuple> expected = new ScanResult<>("0",

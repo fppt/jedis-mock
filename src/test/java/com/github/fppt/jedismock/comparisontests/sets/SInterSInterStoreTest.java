@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.Arrays;
@@ -12,10 +12,10 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class SInterSInterStoreTest {
 
-    @TestTemplate
+    @Test
     public void whenUsingHsinter_EnsureSetIntersectionIsReturned(Jedis jedis) {
         String key1 = "my-set-key-1";
         Set<String> mySet1 = new HashSet<>(Arrays.asList("a", "b", "c", "d"));
@@ -39,7 +39,7 @@ public class SInterSInterStoreTest {
         assertThat(intersection).isEqualTo(expectedIntersection2);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingSInterStore_testIntersectionIsStored(Jedis jedis) {
         String key1 = "set1";
         String key2 = "set2";
@@ -60,7 +60,7 @@ public class SInterSInterStoreTest {
         assertThat(jedis.smembers(destination)).isEqualTo(expectedIntersection);
     }
 
-    @TestTemplate
+    @Test
     public void deletesDestinationIfResultIsEmpty(Jedis jedis) {
         jedis.sadd("dest", "a", "b");
         jedis.sadd("src", "c", "d");
@@ -70,7 +70,7 @@ public class SInterSInterStoreTest {
         assertThat(jedis.exists("dest")).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void sinterstoreClearsTtlOnDestination(Jedis jedis) {
         jedis.sadd("set1", "a", "b");
         jedis.sadd("set2", "a", "c");

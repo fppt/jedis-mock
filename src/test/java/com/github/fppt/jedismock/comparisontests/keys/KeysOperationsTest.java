@@ -1,18 +1,18 @@
 package com.github.fppt.jedismock.comparisontests.keys;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@ComparisonTest(source = KeyValueStore.class)
 public class KeysOperationsTest {
 
-    @TestTemplate
+    @Test
     public void whenGettingKeys_EnsureCorrectKeysAreReturned(Jedis jedis) {
         jedis.mset("one", "1", "two", "2", "three", "3", "four", "4");
 
@@ -29,7 +29,7 @@ public class KeysOperationsTest {
         assertThat(results).containsExactlyInAnyOrder("one", "two", "three", "four");
     }
 
-    @TestTemplate
+    @Test
     public void deletionRemovesKeys(Jedis jedis) {
         String key1 = "hey_toremove";
         String key2 = "hmap_toremove";
@@ -43,7 +43,7 @@ public class KeysOperationsTest {
         assertThat(jedis.exists(key2)).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void unlinkingRemovesKeys(Jedis jedis) {
         jedis.set("key1", "Hello");
         jedis.set("key2", "World");
@@ -51,7 +51,7 @@ public class KeysOperationsTest {
         assertThat(count).isEqualTo(2);
     }
 
-    @TestTemplate
+    @Test
     public void handleCurlyBraces(Jedis jedis) {
         jedis.mset("{hashslot}:one", "1", "{hashslot}:two", "2", "three", "3");
 
@@ -59,7 +59,7 @@ public class KeysOperationsTest {
         assertThat(results).containsExactlyInAnyOrder("{hashslot}:one", "{hashslot}:two");
     }
 
-    @TestTemplate
+    @Test
     public void setNotExistsAfterAllElementsRemoved(Jedis jedis) {
         jedis.sadd("foo", "bar");
         jedis.srem("foo", "bar");
@@ -67,7 +67,7 @@ public class KeysOperationsTest {
         assertThat(jedis.ttl("foo")).isEqualTo(-2);
     }
 
-    @TestTemplate
+    @Test
     public void zSetNotExistsAfterAllElementsRemoved(Jedis jedis) {
         jedis.zadd("foo", 42, "bar");
         jedis.zrem("foo", "bar");
@@ -75,7 +75,7 @@ public class KeysOperationsTest {
         assertThat(jedis.ttl("foo")).isEqualTo(-2);
     }
 
-    @TestTemplate
+    @Test
     public void zSetNotExistsAfterAllElementsRemovedByScore(Jedis jedis) {
         jedis.zadd("foo", 42, "bar");
         jedis.zremrangeByScore("foo", 41, 43);
@@ -83,7 +83,7 @@ public class KeysOperationsTest {
         assertThat(jedis.ttl("foo")).isEqualTo(-2);
     }
 
-    @TestTemplate
+    @Test
     public void listNotExistsAfterAllElementsRemoved(Jedis jedis) {
         jedis.lpush("foo", "bar");
         jedis.lpop("foo");
@@ -91,7 +91,7 @@ public class KeysOperationsTest {
         assertThat(jedis.ttl("foo")).isEqualTo(-2);
     }
 
-    @TestTemplate
+    @Test
     public void hsetNotExistsAfterAllElementsRemoved(Jedis jedis) {
         jedis.hset("foo", "bar", "baz");
         jedis.hdel("foo", "bar");
