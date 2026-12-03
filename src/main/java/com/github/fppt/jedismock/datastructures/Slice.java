@@ -1,7 +1,5 @@
 package com.github.fppt.jedismock.datastructures;
 
-import com.github.fppt.jedismock.exception.DeserializationException;
-
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -84,7 +82,7 @@ public final class Slice implements Comparable<Slice>, Serializable {
                 }
 
             } catch (IOException | ClassNotFoundException ex) {
-                throw new DeserializationException("problems with deserialization");
+                return RMString.create(storedData);
             }
         }
 

@@ -33,6 +33,14 @@ public class TestSet {
     }
 
     @TestTemplate
+    void testSetValueStartingWithJavaSerializationMagic(Jedis jedis) {
+        byte[] key = "magic".getBytes();
+        byte[] value = {(byte) 0xAC, (byte) 0xED, 0x00, 0x00};
+        assertThat(jedis.set(key, value)).isEqualTo("OK");
+        assertThat(jedis.get(key)).containsExactly(value);
+    }
+
+    @TestTemplate
     void testSetXXKey(Jedis jedis) {
         jedis.set("xx", "foo");
         assertThat(jedis.get("xx")).isEqualTo("foo");
