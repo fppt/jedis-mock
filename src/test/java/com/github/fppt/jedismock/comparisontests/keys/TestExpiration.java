@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.keys;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.atpfivt.elara.api.ComparisonArguments;
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -14,7 +13,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class TestExpiration {
 
     @Test

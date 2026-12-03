@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ZRangeParams;
@@ -14,7 +13,7 @@ import static java.lang.Double.MIN_VALUE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static redis.clients.jedis.params.ZRangeParams.zrangeByScoreParams;
 
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class TestZRangeWithByScoreArg {
 
     private static final String ZSET_KEY = "myzset";

@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.pubsub;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.util.MockPSubscriber;
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.HostAndPort;
@@ -14,7 +13,7 @@ import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class PSubscribeTest {
 
     static class TestPSubscription implements AutoCloseable {

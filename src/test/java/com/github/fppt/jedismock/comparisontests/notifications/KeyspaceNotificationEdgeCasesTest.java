@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
@@ -17,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * event depending on an option, commands whose source and destination are the
  * same key, and writes whose result happens to equal what was already stored.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class KeyspaceNotificationEdgeCasesTest {
 
     @Test

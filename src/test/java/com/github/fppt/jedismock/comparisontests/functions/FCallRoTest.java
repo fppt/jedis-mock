@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.functions;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
@@ -23,7 +22,7 @@ import static com.github.fppt.jedismock.comparisontests.functions.FunctionUtils.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class FCallRoTest {
 
     private static final String READ_ONLY_ERROR = "ERR Write commands are not allowed from read-only scripts.";

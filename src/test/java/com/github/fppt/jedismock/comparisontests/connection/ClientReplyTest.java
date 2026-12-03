@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.connection;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
@@ -21,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * socket because suppressed replies are invisible to a request/response
  * client, and because the interesting property is exactly which bytes arrive.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class ClientReplyTest {
 
     static class RawClient implements AutoCloseable {

@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.lists;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.HostAndPort;
@@ -33,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * the only element and the first client blocked forever, hanging the test.
  * Iterating exercises the race repeatedly.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class BlockingFairnessComparisonTest {
 
     @Test

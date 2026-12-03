@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.scripting;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <p>Every busy script here spins for a bounded time (polling {@code TIME}) so an
  * unkillable one never leaves the shared server stuck.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class UnkillableScriptComparisonTest {
 
     private static final String UNKILLABLE_MESSAGE = "UNKILLABLE Sorry the script already executed write commands "

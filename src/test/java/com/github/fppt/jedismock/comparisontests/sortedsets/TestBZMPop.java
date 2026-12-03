@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
@@ -26,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import static redis.clients.jedis.args.SortedSetOption.MIN;
 
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class TestBZMPop {
 
     private ExecutorService blockingThread;

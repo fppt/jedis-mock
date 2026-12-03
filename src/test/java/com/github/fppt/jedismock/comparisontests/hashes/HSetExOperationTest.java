@@ -1,12 +1,11 @@
 package com.github.fppt.jedismock.comparisontests.hashes;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.comparisontests.notifications.NotificationCollector;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.atpfivt.elara.api.ComparisonArguments;
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -37,7 +36,7 @@ import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static redis.clients.jedis.params.HSetExParams.hSetExParams;
 
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class HSetExOperationTest {
 
     private static final String WRONG_ARITY = "ERR wrong number of arguments for 'hsetex' command";

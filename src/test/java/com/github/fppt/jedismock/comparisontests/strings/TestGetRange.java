@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
@@ -27,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * an end that is still negative after adding the length collapses to 0 rather
  * than to "empty", so {@code GETRANGE key 0 -100} returns the first character.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 @ParameterizedClass
 @EnumSource(value = Protocol.Command.class, names = {"GETRANGE", "SUBSTR"})
 public class TestGetRange {

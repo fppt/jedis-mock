@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -19,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * between e.g. {@code 0} and {@code -0}, {@code inf} and {@code Infinity}, or {@code 1e-7} and {@code 1.0E-7}.
  * These tests read the raw replies instead.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class TestScoreReplyFormat {
 
     private static final String ZSET_KEY = "scores";

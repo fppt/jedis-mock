@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.keys;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ScanParams;
@@ -10,7 +9,7 @@ import redis.clients.jedis.resps.ScanResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static redis.clients.jedis.params.ScanParams.SCAN_POINTER_START;
 
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class TestScan {
 
     @Test

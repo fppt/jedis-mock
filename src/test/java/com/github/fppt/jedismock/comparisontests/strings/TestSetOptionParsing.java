@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.assertj.core.api.SoftAssertions;
 import org.atpfivt.elara.api.ComparisonArguments;
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * once the list parses does the value get converted (ERR value is not an
  * integer) and then range-checked (ERR invalid expire time).
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class TestSetOptionParsing {
 
     private static final String SYNTAX_ERROR = "ERR syntax error";

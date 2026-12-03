@@ -1,6 +1,5 @@
 package com.github.fppt.jedismock.comparisontests;
 
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -12,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Argument-count validation for commands whose declared arity used to be
  * looser than real Redis.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class ArityValidationTest {
 
     private static void assertArityError(Jedis jedis, Protocol.Command command, String... args) {

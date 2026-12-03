@@ -1,11 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
 import java.util.List;
 import java.util.stream.Stream;
 import org.atpfivt.elara.api.ComparisonArguments;
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * string. Nothing but the expiration is touched — the value is never written,
  * and without an option the TTL is left exactly as it was.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class GetExTest {
 
     private static final String INVALID_EXPIRE = "ERR invalid expire time in 'getex' command";

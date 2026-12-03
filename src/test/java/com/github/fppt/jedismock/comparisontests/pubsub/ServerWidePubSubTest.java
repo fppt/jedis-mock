@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.pubsub;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.util.MockPSubscriber;
 import com.github.fppt.jedismock.util.MockSubscriber;
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
@@ -24,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * regardless of their selected database, and FLUSHDB/FLUSHALL (which
  * only clear the key space) do not affect subscriptions.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class ServerWidePubSubTest {
 
     static class AckAwareSubscriber extends MockSubscriber {

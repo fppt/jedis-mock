@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.transactions;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
@@ -17,7 +16,7 @@ import static java.util.concurrent.CompletableFuture.runAsync;
 import static org.assertj.core.api.Assertions.assertThat;
 import static redis.clients.jedis.params.HSetExParams.hSetExParams;
 
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class TestWatchUnwatch {
     private static final String FIRST_KEY = "first_key";
     private static final String SECOND_KEY = "second_key";

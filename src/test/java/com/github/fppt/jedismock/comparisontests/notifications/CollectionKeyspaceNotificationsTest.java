@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
@@ -20,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * As with lists, emptying a container additionally reports a <em>generic</em>
  * {@code del}, and a command that changes nothing reports nothing.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class CollectionKeyspaceNotificationsTest {
 
     @Test

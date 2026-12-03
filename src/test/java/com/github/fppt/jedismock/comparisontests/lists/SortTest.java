@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.lists;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -23,7 +22,7 @@ import static org.testcontainers.shaded.com.google.common.collect.Lists.reverse;
 import static redis.clients.jedis.args.SortingOrder.ASC;
 import static redis.clients.jedis.args.SortingOrder.DESC;
 
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class SortTest {
 
     private static final String key = "sort_key";

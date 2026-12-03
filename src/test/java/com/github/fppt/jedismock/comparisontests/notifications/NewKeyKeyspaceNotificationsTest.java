@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.atpfivt.elara.api.ComparisonTest;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
@@ -17,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code new} event the first time a key comes into existence, whatever its
  * type. Unlike the other classes it is not covered by the {@code A} alias.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class NewKeyKeyspaceNotificationsTest {
 
     @Test

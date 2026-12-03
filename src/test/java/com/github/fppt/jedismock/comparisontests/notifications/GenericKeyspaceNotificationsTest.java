@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.HostAndPort;
@@ -23,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * publishes a generic {@code del}, whereas Valkey publishes {@code expired}.
  * These tests follow Redis, matching the container they run against.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class GenericKeyspaceNotificationsTest {
 
     @Test

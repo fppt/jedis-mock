@@ -1,6 +1,5 @@
 package com.github.fppt.jedismock.comparisontests;
 
-import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
@@ -15,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * surrounding whitespace are all rejected. These are shared by every command
  * that takes an integer, so they are tested once here rather than per command.
  */
-@ComparisonTest(source = KeyValueStore.class)
+@KeyValueStoresComparisonTest
 public class StrictIntegerParsingTest {
 
     private static final String NOT_AN_INTEGER = "ERR value is not an integer or out of range";
