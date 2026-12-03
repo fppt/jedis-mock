@@ -3,11 +3,18 @@ package com.github.fppt.jedismock.comparisontests.functions;
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.comparisontests.TestErrorMessages;
+import java.util.stream.Stream;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.BuilderFactory;
 import redis.clients.jedis.CommandArguments;
@@ -22,7 +29,6 @@ import redis.clients.jedis.exceptions.JedisDataException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -38,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.InstanceOfAssertFactories.LONG;
 import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @ComparisonTest(source = KeyValueStore.class)
 public class FunctionTest {
@@ -75,40 +82,40 @@ public class FunctionTest {
                 jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "TeSt", "fun4", "return 'hello'")));
     }
 
-    @Test
-    void rejectsLoadingLibraryWithBadFormatName(Jedis jedis) {
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(strings = {
+        "bad\\0format",
+        "bad\1format",
+        "bad-format",
+        "bad!format",
+        "\"bad'format\"",
+        "\"bad\\\"format\"",
+        "'bad\"format'",
+        "'bad\\'format'",
+        ""
+    })
+    void rejectsLoadingLibraryWithBadFormatName(String libraryName, Jedis jedis) {
         assertThatNoException().isThrownBy(() ->
                 jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "GOOD_f0rmat", "test", "return 'hello'")));
-
-        assertThat(List.of(
-                "bad\\0format",
-                "bad\1format",
-                "bad-format",
-                "bad!format",
-                "\"bad'format\"",
-                "\"bad\\\"format\"",
-                "'bad\"format'",
-                "'bad\\'format'",
-                ""
-        )).allSatisfy(libraryName ->
-                assertThatThrownBy(() ->
-                        jedis.functionLoad(getSingleFunctionLibraryCode("LUA", libraryName, "test", "return 'hello'")))
-                        .isInstanceOf(JedisDataException.class)
-                        .hasMessage("ERR Library names can only contain letters, numbers, or underscores(_) and must be at least one character long")
-        );
+        assertThatThrownBy(() ->
+                jedis.functionLoad(getSingleFunctionLibraryCode("LUA", libraryName, "test", "return 'hello'")))
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage("ERR Library names can only contain letters, numbers, or underscores(_)"
+                        + " and must be at least one character long");
     }
 
-    @Test
-    void rejectsLoadingLibraryWithMissingMetadata(Jedis jedis) {
-        assertThat(List.of(
-                "",
-                "not a shebang at all",
-                "\n"
-        )).allSatisfy(malformed ->
-                assertThatThrownBy(() -> jedis.functionLoad(malformed))
-                        .isInstanceOf(JedisDataException.class)
-                        .hasMessage("ERR Missing library metadata")
-        );
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(strings = {
+        "",
+        "not a shebang at all",
+        "\n"
+    })
+    void rejectsLoadingLibraryWithMissingMetadata(String malformed, Jedis jedis) {
+        assertThatThrownBy(() -> jedis.functionLoad(malformed))
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage("ERR Missing library metadata");
     }
 
     @Test
@@ -565,8 +572,10 @@ public class FunctionTest {
         assertThat(jedis.fcall(functionName, List.of(), List.of())).isEqualTo("hello1");
     }
 
-    @Test
-    void allowsFunctionNamesDifferingOnlyByCaseWithinTheLibrary(Jedis jedis) {
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(strings = {"TEST", "TeSt"})
+    void allowsFunctionNamesDifferingOnlyByCaseWithinTheLibrary(String name, Jedis jedis) {
         // Unlike a literal duplicate name, real Redis does not treat two
         // differently-cased names as a collision at registration time: both
         // are kept (and listed), and the case-insensitive FCALL lookup
@@ -583,49 +592,51 @@ public class FunctionTest {
                         .containsExactlyInAnyOrder("test", "TEST"));
 
         Object result = jedis.fcall("test", List.of(), List.of());
-        assertThat(List.of("TEST", "TeSt")).allSatisfy(name ->
-                assertThat(jedis.fcall(name, List.of(), List.of())).isEqualTo(result));
+        assertThat(jedis.fcall(name, List.of(), List.of())).isEqualTo(result);
     }
 
-    @Test
+    @ParameterizedTest(name = "[{index}] {0}")
+    @ComparisonArguments(2)
+    @MethodSource("invalidRegistrationArguments")
     @Skip(value = VALKEY,
             description = "A zero-argument registration names server.register_function in the arity error."
                     + " The expected reply names redis.register_function.")
-    void rejectsCallingRegisterFunctionWithInvalidArgs(Jedis jedis) {
-        assertThat(Map.of(
-                "", "ERR wrong number of arguments to redis.register_function",
-                "'f1'", "ERR calling redis.register_function with a single argument is only applicable to Lua table (representing named arguments).",
-                "'f1', function() return 1 end, {}, 'description'", "ERR wrong number of arguments to redis.register_function",
-                "nil, function() return 1 end", "ERR first argument to redis.register_function must be a string",
-                "true, function() return 1 end", "ERR first argument to redis.register_function must be a string",
-                "{}, function() return 1 end", "ERR first argument to redis.register_function must be a string",
-                "1.23, function() return 1 end", "ERR Library names can only contain letters, numbers, or underscores(_) and must be at least one character long",
-                "-1, function() return 1 end", "ERR Library names can only contain letters, numbers, or underscores(_) and must be at least one character long",
-                "'test\0test', function() return 1 end", "ERR Library names can only contain letters, numbers, or underscores(_) and must be at least one character long",
-                "'', function() return 1 end", "ERR Library names can only contain letters, numbers, or underscores(_) and must be at least one character long"
-        )).allSatisfy((args, expectedMessage) ->
-                assertThatThrownBy(() -> jedis.functionLoad("#!lua name=lib\nredis.register_function(%s)\n".formatted(args)))
-                        .isInstanceOf(JedisDataException.class)
-                        .hasMessage("ERR Error registering functions: " + expectedMessage)
-        );
+    void rejectsCallingRegisterFunctionWithInvalidArgs(String args, String expectedMessage, Jedis jedis) {
+        assertThatThrownBy(() -> jedis.functionLoad("#!lua name=lib\nredis.register_function(%s)\n".formatted(args)))
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage("ERR Error registering functions: " + expectedMessage);
         assertThat(jedis.functionList()).isEmpty();
     }
 
-    @Test
-    void numbersAreValidFunctionNames(Jedis jedis) {
-        assertThat(Map.of(
-                "0", "0",
-                "1", "1",
-                "123", "123",
-                // Lua treats whole number decimals the same as their integer counterpart.
-                "1.0", "1",
-                "0.0", "0"
-        )).allSatisfy((registerName, callName) -> {
-            jedis.functionFlush();
-            assertThatNoException().isThrownBy(() -> {
-                jedis.functionLoad("#!lua name=lib\nredis.register_function(%s, function() return 'hello' end)\n".formatted(registerName));
-                assertThat(jedis.fcall(callName, List.of(), List.of())).isEqualTo("hello");
-            });
+    static Stream<Arguments> invalidRegistrationArguments() {
+        String wrongArity = "ERR wrong number of arguments to redis.register_function";
+        String wrongType = "ERR first argument to redis.register_function must be a string";
+        String invalidName = "ERR Library names can only contain letters, numbers, or underscores(_)"
+                + " and must be at least one character long";
+        return Stream.of(
+                arguments("", wrongArity),
+                arguments("'f1'", "ERR calling redis.register_function with a single argument is only applicable"
+                        + " to Lua table (representing named arguments)."),
+                arguments("'f1', function() return 1 end, {}, 'description'", wrongArity),
+                arguments("nil, function() return 1 end", wrongType),
+                arguments("true, function() return 1 end", wrongType),
+                arguments("{}, function() return 1 end", wrongType),
+                arguments("1.23, function() return 1 end", invalidName),
+                arguments("-1, function() return 1 end", invalidName),
+                arguments("'test\0test', function() return 1 end", invalidName),
+                arguments("'', function() return 1 end", invalidName));
+    }
+
+    @ParameterizedTest
+    @ComparisonArguments(2)
+    @CsvSource({"0, 0", "1, 1", "123, 123", "1.0, 1", "0.0, 0"})
+    void numbersAreValidFunctionNames(String registered, String called, Jedis jedis) {
+        jedis.functionFlush();
+        assertThatNoException().isThrownBy(() -> {
+            jedis.functionLoad(
+                    "#!lua name=lib\nredis.register_function(%s, function() return 'hello' end)\n".formatted(registered));
+            // Lua treats whole number decimals the same as their integer counterpart.
+            assertThat(jedis.fcall(called, List.of(), List.of())).isEqualTo("hello");
         });
     }
 
@@ -782,56 +793,57 @@ public class FunctionTest {
         });
     }
 
-    @Test
-    void rejectsInvalidLibraryName(Jedis jedis) {
-        assertThat(List.of(
-                "name=\"foo",
-                "name='foo",
-                "name=\"foo'",
-                "name='foo\"",
-                "name=foo\"",
-                "name=foo'",
-                "name=fo\"o",
-                "name=fo'o"
-        )).allSatisfy(nameMetadata ->
-                assertThatThrownBy(() -> jedis.functionLoad(
-                        """
-                                #!lua %s
-                                redis.register_function('fun1', function() return 1 end)
-                                """.formatted(nameMetadata)
-                ))
-                        .isInstanceOf(JedisDataException.class)
-                        .hasMessage("ERR Invalid library metadata")
-        );
-    }
-
-    @Test
-    void rejectsInvalidLibraryMetadata(Jedis jedis) {
-        assertThat(List.of(
-                "#!",
-                "#! name=lib",
-                "#!lua name=lib",
-                "#!lua"
-        )).allSatisfy(metadata ->
-                assertThatThrownBy(() -> jedis.functionLoad(metadata))
-                        .isInstanceOf(JedisDataException.class)
-                        .hasMessage("ERR Invalid library metadata")
-        );
-    }
-
-    @Test
-    void quotedLibraryName(Jedis jedis) {
-        assertThat(List.of(
-                "name=\"foo\"",
-                "name='foo'",
-                "name=f\"oo\"",
-                "name=f'oo'"
-        )).allSatisfy(nameMetadata -> assertThat(jedis.functionLoadReplace(
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(strings = {
+        "name=\"foo",
+        "name='foo",
+        "name=\"foo'",
+        "name='foo\"",
+        "name=foo\"",
+        "name=foo'",
+        "name=fo\"o",
+        "name=fo'o"
+    })
+    void rejectsInvalidLibraryName(String nameMetadata, Jedis jedis) {
+        assertThatThrownBy(() -> jedis.functionLoad(
                 """
                         #!lua %s
                         redis.register_function('fun1', function() return 1 end)
                         """.formatted(nameMetadata)
-        )).isEqualTo("foo"));
+        )).isInstanceOf(JedisDataException.class)
+                .hasMessage("ERR Invalid library metadata");
+    }
+
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(strings = {
+        "#!",
+        "#! name=lib",
+        "#!lua name=lib",
+        "#!lua"
+    })
+    void rejectsInvalidLibraryMetadata(String metadata, Jedis jedis) {
+        assertThatThrownBy(() -> jedis.functionLoad(metadata))
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage("ERR Invalid library metadata");
+    }
+
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(strings = {
+        "name=\"foo\"",
+        "name='foo'",
+        "name=f\"oo\"",
+        "name=f'oo'"
+    })
+    void quotedLibraryName(String nameMetadata, Jedis jedis) {
+        assertThat(jedis.functionLoadReplace(
+                """
+                        #!lua %s
+                        redis.register_function('fun1', function() return 1 end)
+                        """.formatted(nameMetadata)
+        )).isEqualTo("foo");
     }
 
     @Test

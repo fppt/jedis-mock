@@ -1,16 +1,18 @@
 package com.github.fppt.jedismock.comparisontests.keys;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.assertj.core.api.SoftAssertions;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.args.ExpiryOption;
 
 import java.util.List;
-import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @ComparisonTest(source = KeyValueStore.class)
 public class TestExpiration {
@@ -108,23 +110,16 @@ public class TestExpiration {
         assertThat(jedis.pexpireTime("mykey")).isEqualTo(expireAt);
     }
 
-    @Test
-    public void badExpireTime(Jedis jedis) {
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(longs = {
+        9223370399119966L, 9223372036854776L, 10000000000000000L, 18446744073709561L,
+        -9223372036854776L, -9999999999999999L
+    })
+    public void badExpireTime(long seconds, Jedis jedis) {
         jedis.set("foo", "bar");
-        SoftAssertions softly = new SoftAssertions();
-        LongStream.of(
-                9223370399119966L,
-                9223372036854776L,
-                10000000000000000L,
-                18446744073709561L,
-                -9223372036854776L,
-                -9999999999999999L
-        ).forEach(
-                v -> softly.assertThatThrownBy(() ->
-                                jedis.expire("foo", v))
-                        .hasMessage("ERR invalid expire time in 'expire' command")
-        );
-        softly.assertAll();
+        assertThatThrownBy(() -> jedis.expire("foo", seconds))
+                .hasMessage("ERR invalid expire time in 'expire' command");
     }
 
     @Test

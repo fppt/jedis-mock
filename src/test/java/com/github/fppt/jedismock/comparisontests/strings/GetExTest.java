@@ -2,8 +2,14 @@ package com.github.fppt.jedismock.comparisontests.strings;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import com.github.fppt.jedismock.comparisontests.Skip;
+import java.util.List;
+import java.util.stream.Stream;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -164,20 +170,18 @@ public class GetExTest {
         assertThat(jedis.ttl("foo")).isEqualTo(-1L);
     }
 
-    @Test
-    public void aNonPositiveExpirationIsRejected(Jedis jedis) {
+    @ParameterizedTest
+    @ComparisonArguments(2)
+    @CsvSource({
+        "EX, 0", "PX, 0", "EXAT, 0", "PXAT, 0",
+        "EX, -1", "PX, -1", "EXAT, -1", "PXAT, -1"
+    })
+    public void aNonPositiveExpirationIsRejected(String option, String value, Jedis jedis) {
         jedis.set("foo", "bar", SetParams.setParams().ex(100));
-        //Zero is out of range for every unit, absolute ones included
-        for (String[] args : new String[][]{
-                {"foo", "EX", "0"}, {"foo", "PX", "0"},
-                {"foo", "EXAT", "0"}, {"foo", "PXAT", "0"},
-                {"foo", "EX", "-1"}, {"foo", "PX", "-1"},
-                {"foo", "EXAT", "-1"}, {"foo", "PXAT", "-1"}}) {
-            assertThatThrownBy(() -> getex(jedis, args))
-                    .as("GETEX %s %s %s", args[0], args[1], args[2])
-                    .isInstanceOf(JedisDataException.class)
-                    .hasMessage(INVALID_EXPIRE);
-        }
+        assertThatThrownBy(() -> getex(jedis, "foo", option, value))
+                .as("GETEX foo %s %s", option, value)
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage(INVALID_EXPIRE);
         assertThat(jedis.ttl("foo")).isBetween(90L, 100L);
     }
 
@@ -211,25 +215,29 @@ public class GetExTest {
         assertThat(jedis.ttl("foo")).isEqualTo(-1L);
     }
 
-    @Test
-    public void unknownIncompleteAndConflictingOptionsAreSyntaxErrors(Jedis jedis) {
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @MethodSource("invalidGetExArguments")
+    public void unknownIncompleteAndConflictingOptionsAreSyntaxErrors(List<String> args, Jedis jedis) {
         jedis.set("foo", "bar");
-        for (String[] args : new String[][]{
-                {"foo", "BADOPT"},
-                {"foo", "XX"},
-                {"foo", "KEEPTTL"},
-                {"foo", "EX"},
-                {"foo", "EX", "100", "100"},
-                {"foo", "EX", "100", "PX", "100"},
-                {"foo", "EX", "100", "PERSIST"},
-                {"foo", "PERSIST", "EX", "100"},
-                {"foo", "EXAT", "1", "PXAT", "1"}}) {
-            assertThatThrownBy(() -> getex(jedis, args))
-                    .as("GETEX %s", String.join(" ", args))
-                    .isInstanceOf(JedisDataException.class)
-                    .hasMessage(SYNTAX_ERROR);
-        }
+        assertThatThrownBy(() -> getex(jedis, args.toArray(String[]::new)))
+                .as("GETEX %s", String.join(" ", args))
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage(SYNTAX_ERROR);
         assertThat(jedis.ttl("foo")).isEqualTo(-1L);
+    }
+
+    static Stream<List<String>> invalidGetExArguments() {
+        return Stream.of(
+                List.of("foo", "BADOPT"),
+                List.of("foo", "XX"),
+                List.of("foo", "KEEPTTL"),
+                List.of("foo", "EX"),
+                List.of("foo", "EX", "100", "100"),
+                List.of("foo", "EX", "100", "PX", "100"),
+                List.of("foo", "EX", "100", "PERSIST"),
+                List.of("foo", "PERSIST", "EX", "100"),
+                List.of("foo", "EXAT", "1", "PXAT", "1"));
     }
 
     @Test

@@ -1,13 +1,14 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.assertj.core.api.SoftAssertions;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.SetParams;
-
-import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -96,24 +97,15 @@ public class TestSet {
         testSetXXWithParams(jedis, new SetParams().px(1000L).xx());
     }
 
-    @Test
-    public void testSetBadExpiration(Jedis jedis) {
-        SoftAssertions softly = new SoftAssertions();
-        LongStream.of(
-                9223370399119966L,
-                9223372036854776L,
-                10000000000000000L,
-                18446744073709561L,
-                -9223372036854776L,
-                -9999999999999999L,
-                -100L,
-                0L
-        ).forEach(
-                v -> softly.assertThatThrownBy(() ->
-                                jedis.set("foo", "bar", SetParams.setParams().ex(v)))
-                        .hasMessage("ERR invalid expire time in 'set' command")
-        );
-        softly.assertAll();
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(longs = {
+        9223370399119966L, 9223372036854776L, 10000000000000000L, 18446744073709561L,
+        -9223372036854776L, -9999999999999999L, -100L, 0L
+    })
+    public void testSetBadExpiration(long seconds, Jedis jedis) {
+        assertThatThrownBy(() -> jedis.set("foo", "bar", SetParams.setParams().ex(seconds)))
+                .hasMessage(INVALID_EXPIRE);
     }
 
     /**
@@ -137,22 +129,20 @@ public class TestSet {
                 .hasMessage(INVALID_EXPIRE);
     }
 
-    @Test
-    public void absoluteExpirationsStillRejectWhatRedisRejects(Jedis jedis) {
-        SoftAssertions softly = new SoftAssertions();
-        //Seconds are refused as soon as they overflow milliseconds
-        softly.assertThatThrownBy(() -> jedis.set("k", "v", SetParams.setParams().exAt(9223372036854776L)))
-                .hasMessage(INVALID_EXPIRE);
-        softly.assertThatThrownBy(() -> jedis.set("k", "v", SetParams.setParams().exAt(Long.MAX_VALUE)))
-                .hasMessage(INVALID_EXPIRE);
-        //A non-positive deadline is out of range for the absolute options too
-        for (long bad : new long[]{0L, -1L}) {
-            softly.assertThatThrownBy(() -> jedis.set("k", "v", SetParams.setParams().exAt(bad)))
-                    .hasMessage(INVALID_EXPIRE);
-            softly.assertThatThrownBy(() -> jedis.set("k", "v", SetParams.setParams().pxAt(bad)))
-                    .hasMessage(INVALID_EXPIRE);
+    @ParameterizedTest
+    @ComparisonArguments(2)
+    @CsvSource({
+        "EXAT, 9223372036854776", "EXAT, 9223372036854775807",
+        "EXAT, 0", "PXAT, 0", "EXAT, -1", "PXAT, -1"
+    })
+    public void absoluteExpirationsStillRejectWhatRedisRejects(String option, long deadline, Jedis jedis) {
+        SetParams params = SetParams.setParams();
+        if (option.equals("EXAT")) {
+            params.exAt(deadline);
+        } else {
+            params.pxAt(deadline);
         }
-        softly.assertAll();
+        assertThatThrownBy(() -> jedis.set("k", "v", params)).hasMessage(INVALID_EXPIRE);
         assertThat(jedis.exists("k")).isFalse();
     }
 

@@ -1,8 +1,11 @@
 package com.github.fppt.jedismock.comparisontests.server;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -20,43 +23,30 @@ public class NotifyKeyspaceEventsConfigTest {
 
     private static final String PARAM = "notify-keyspace-events";
 
-    @Test
-    public void flagsAreNormalizedOnRead(Jedis jedis) {
-        String[][] inputToCanonical = {
-                {"KA", "AK"},
-                {"EA", "AE"},
-                {"KEA", "AKE"},
-                {"AKE", "AKE"},
-                {"A", "A"},
-                {"gKE", "gKE"},
-                {"$lshzxeKE", "$lshzxeKE"},
-                {"En", "nE"},
-                {"Kn", "nK"},
-                {"nKE", "nKE"},
-                {"mKE", "KEm"},
-                {"dKE", "dKE"},
-                {"Egx", "gxE"},
-                {"K", "K"},
-                {"", ""},
-        };
-        for (String[] testCase : inputToCanonical) {
-            assertThat(jedis.configSet(PARAM, testCase[0])).isEqualTo("OK");
-            assertThat(jedis.configGet(PARAM))
-                    .as("canonical form of '%s'", testCase[0])
-                    .containsEntry(PARAM, testCase[1]);
-        }
+    @ParameterizedTest
+    @ComparisonArguments(2)
+    @CsvSource({
+        "KA, AK", "EA, AE", "KEA, AKE", "AKE, AKE", "A, A", "gKE, gKE",
+        "$lshzxeKE, $lshzxeKE", "En, nE", "Kn, nK", "nKE, nKE", "mKE, KEm",
+        "dKE, dKE", "Egx, gxE", "K, K", "'', ''"
+    })
+    public void flagsAreNormalizedOnRead(String input, String expected, Jedis jedis) {
+        assertThat(jedis.configSet(PARAM, input)).isEqualTo("OK");
+        assertThat(jedis.configGet(PARAM))
+                .as("canonical form of '%s'", input)
+                .containsEntry(PARAM, expected);
     }
 
-    @Test
-    public void invalidEventClassCharacterIsRejected(Jedis jedis) {
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(strings = {"Q", "Egq", "K E"})
+    public void invalidEventClassCharacterIsRejected(String invalid, Jedis jedis) {
         jedis.configSet(PARAM, "gKE");
-        for (String invalid : new String[]{"Q", "Egq", "K E"}) {
-            assertThatThrownBy(() -> jedis.configSet(PARAM, invalid))
-                    .as("flags '%s'", invalid)
-                    .isInstanceOf(JedisDataException.class)
-                    .hasMessage("ERR CONFIG SET failed (possibly related to argument '" + PARAM
-                            + "') - Invalid event class character. Use 'Ag$lshzxeKEtmdn'.");
-        }
+        assertThatThrownBy(() -> jedis.configSet(PARAM, invalid))
+                .as("flags '%s'", invalid)
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage("ERR CONFIG SET failed (possibly related to argument '" + PARAM
+                        + "') - Invalid event class character. Use 'Ag$lshzxeKEtmdn'.");
         //A rejected SET leaves the previous value in place
         assertThat(jedis.configGet(PARAM)).containsEntry(PARAM, "gKE");
         jedis.configSet(PARAM, "");

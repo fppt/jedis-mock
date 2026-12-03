@@ -2,8 +2,13 @@ package com.github.fppt.jedismock.comparisontests.transactions;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import com.github.fppt.jedismock.comparisontests.Skip;
+import java.util.stream.Stream;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import redis.clients.jedis.CommandArguments;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -17,6 +22,7 @@ import java.util.List;
 import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @ComparisonTest(source = KeyValueStore.class)
 public class TransactionOperationsTest {
@@ -122,25 +128,27 @@ public class TransactionOperationsTest {
                 .hasMessage("Cannot use Jedis when in Multi. Please use Transaction or reset jedis state.");
     }
 
-    @Test
-    public void commandWithInvalidArgArityIsRejected(Jedis jedis) {
-        assertThat(
-                List.of(
-                        new CommandArguments(Protocol.Command.GET),
-                        new CommandArguments(Protocol.Command.GET).addObjects("foo", "bar"),
-                        new CommandArguments(Protocol.Command.SET),
-                        new CommandArguments(Protocol.Command.SET).add("foo"),
-                        new CommandArguments(Protocol.Command.HSETEX).add("hash key")
-                )
-        ).allSatisfy(args -> {
-            try (Transaction transaction = jedis.multi()) {
-                transaction.sendCommand(args);
-                assertThatThrownBy(transaction::exec)
-                        .isInstanceOf(JedisDataException.class)
-                        .hasMessage("EXECABORT Transaction discarded because of previous errors.")
-                        .hasSuppressedException(new JedisDataException(String.format("ERR wrong number of arguments for '%s' command", args.getCommand().toString().toLowerCase())));
-            }
-        });
+    @ParameterizedTest
+    @ComparisonArguments(2)
+    @MethodSource("invalidTransactionArguments")
+    public void commandWithInvalidArgArityIsRejected(Protocol.Command command, List<String> args, Jedis jedis) {
+        try (Transaction transaction = jedis.multi()) {
+            transaction.sendCommand(new CommandArguments(command).addObjects(args.toArray()));
+            String arityError = "ERR wrong number of arguments for '%s' command".formatted(command.name().toLowerCase());
+            assertThatThrownBy(transaction::exec)
+                    .isInstanceOf(JedisDataException.class)
+                    .hasMessage("EXECABORT Transaction discarded because of previous errors.")
+                    .hasSuppressedException(new JedisDataException(arityError));
+        }
+    }
+
+    static Stream<Arguments> invalidTransactionArguments() {
+        return Stream.of(
+                arguments(Protocol.Command.GET, List.of()),
+                arguments(Protocol.Command.GET, List.of("foo", "bar")),
+                arguments(Protocol.Command.SET, List.of()),
+                arguments(Protocol.Command.SET, List.of("foo")),
+                arguments(Protocol.Command.HSETEX, List.of("hash key")));
     }
 
     @Test

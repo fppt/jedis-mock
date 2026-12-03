@@ -3,6 +3,9 @@ package com.github.fppt.jedismock.comparisontests.strings;
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.Parameter;
+import org.junit.jupiter.params.ParameterizedClass;
+import org.junit.jupiter.params.provider.EnumSource;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 
@@ -25,37 +28,41 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * than to "empty", so {@code GETRANGE key 0 -100} returns the first character.
  */
 @ComparisonTest(source = KeyValueStore.class)
+@ParameterizedClass
+@EnumSource(value = Protocol.Command.class, names = {"GETRANGE", "SUBSTR"})
 public class TestGetRange {
 
     private static final String NOT_AN_INTEGER = "ERR value is not an integer or out of range";
     private static final String WRONG_TYPE = "WRONGTYPE Operation against a key holding the wrong kind of value";
 
-    private static final Protocol.Command[] BOTH_NAMES = {
-            Protocol.Command.GETRANGE, Protocol.Command.SUBSTR
-    };
+    @Parameter
+    Protocol.Command command;
 
-    private static String range(Jedis jedis, Protocol.Command command, String key, String start, String end) {
+    private String range(Jedis jedis, String key, String start, String end) {
         Object reply = jedis.sendCommand(command, key, start, end);
         //Jedis encodes the request as UTF-8, so decode the reply the same way
         //rather than with whatever the platform default happens to be
         return reply == null ? null : new String((byte[]) reply, StandardCharsets.UTF_8);
     }
 
-    /** Asserts the reply under both names, since they must not diverge. */
-    private static void assertRange(Jedis jedis, String key, String start, String end, String expected) {
-        for (Protocol.Command command : BOTH_NAMES) {
-            assertThat(range(jedis, command, key, start, end))
-                    .describedAs("%s %s %s %s", command, key, start, end)
-                    .isEqualTo(expected);
-        }
+    private void assertRange(Jedis jedis, String key, String start, String end, String expected) {
+        assertThat(range(jedis, key, start, end))
+                .describedAs("%s %s %s %s", command, key, start, end)
+                .isEqualTo(expected);
     }
 
-    private static void assertRangeFails(Jedis jedis, String message, String... args) {
-        for (Protocol.Command command : BOTH_NAMES) {
-            assertThatThrownBy(() -> jedis.sendCommand(command, args))
-                    .describedAs("%s %s", command, String.join(" ", args))
-                    .hasMessage(message);
-        }
+    private void assertRangeFails(Jedis jedis, String message, String... args) {
+        assertThatThrownBy(() -> jedis.sendCommand(command, args))
+                .describedAs("%s %s", command, String.join(" ", args))
+                .hasMessage(message);
+    }
+
+    private String typedRange(Jedis jedis, String key, int start, int end) {
+        return command == Protocol.Command.GETRANGE ? jedis.getrange(key, start, end) : jedis.substr(key, start, end);
+    }
+
+    private byte[] typedRange(Jedis jedis, byte[] key, int start, int end) {
+        return command == Protocol.Command.GETRANGE ? jedis.getrange(key, start, end) : jedis.substr(key, start, end);
     }
 
     @Test
@@ -70,10 +77,8 @@ public class TestGetRange {
     @Test
     public void typedApiAgreesOnBothNames(Jedis jedis) {
         jedis.set("mykey", "This is a string");
-        assertThat(jedis.getrange("mykey", 0, 3)).isEqualTo("This");
-        assertThat(jedis.substr("mykey", 0, 3)).isEqualTo("This");
-        assertThat(jedis.getrange("mykey", -3, -1)).isEqualTo("ing");
-        assertThat(jedis.substr("mykey", -3, -1)).isEqualTo("ing");
+        assertThat(typedRange(jedis, "mykey", 0, 3)).isEqualTo("This");
+        assertThat(typedRange(jedis, "mykey", -3, -1)).isEqualTo("ing");
     }
 
     @Test
@@ -81,8 +86,7 @@ public class TestGetRange {
         assertRange(jedis, "nosuchkey", "0", "-1", "");
         assertRange(jedis, "nosuchkey", "0", "100", "");
         //An empty bulk string, not a nil — unlike GET
-        assertThat(jedis.getrange("nosuchkey", 0, -1)).isEqualTo("");
-        assertThat(jedis.substr("nosuchkey", 0, -1)).isEqualTo("");
+        assertThat(typedRange(jedis, "nosuchkey", 0, -1)).isEqualTo("");
     }
 
     @Test
@@ -229,18 +233,16 @@ public class TestGetRange {
 
     @Test
     public void wrongNumberOfArgumentsNamesTheCommandAsIssued(Jedis jedis) {
-        for (Protocol.Command command : BOTH_NAMES) {
-            String name = command.name().toLowerCase();
-            String message = String.format("ERR wrong number of arguments for '%s' command", name);
-            assertThatThrownBy(() -> jedis.sendCommand(command))
-                    .hasMessage(message);
-            assertThatThrownBy(() -> jedis.sendCommand(command, "mykey"))
-                    .hasMessage(message);
-            assertThatThrownBy(() -> jedis.sendCommand(command, "mykey", "0"))
-                    .hasMessage(message);
-            assertThatThrownBy(() -> jedis.sendCommand(command, "mykey", "0", "1", "2"))
-                    .hasMessage(message);
-        }
+        String name = command.name().toLowerCase();
+        String message = String.format("ERR wrong number of arguments for '%s' command", name);
+        assertThatThrownBy(() -> jedis.sendCommand(command))
+                .hasMessage(message);
+        assertThatThrownBy(() -> jedis.sendCommand(command, "mykey"))
+                .hasMessage(message);
+        assertThatThrownBy(() -> jedis.sendCommand(command, "mykey", "0"))
+                .hasMessage(message);
+        assertThatThrownBy(() -> jedis.sendCommand(command, "mykey", "0", "1", "2"))
+                .hasMessage(message);
     }
 
     @Test
@@ -248,11 +250,9 @@ public class TestGetRange {
         byte[] key = "bin".getBytes(StandardCharsets.UTF_8);
         byte[] value = {'a', 0, 'b', (byte) 0xff, 'c'};
         jedis.set(key, value);
-        assertThat(jedis.getrange(key, 0, -1)).isEqualTo(value);
-        assertThat(jedis.substr(key, 0, -1)).isEqualTo(value);
-        assertThat(jedis.getrange(key, 1, 3)).isEqualTo(new byte[]{0, 'b', (byte) 0xff});
-        assertThat(jedis.substr(key, 1, 3)).isEqualTo(new byte[]{0, 'b', (byte) 0xff});
-        assertThat(jedis.getrange(key, -2, -1)).isEqualTo(new byte[]{(byte) 0xff, 'c'});
+        assertThat(typedRange(jedis, key, 0, -1)).isEqualTo(value);
+        assertThat(typedRange(jedis, key, 1, 3)).isEqualTo(new byte[]{0, 'b', (byte) 0xff});
+        assertThat(typedRange(jedis, key, -2, -1)).isEqualTo(new byte[]{(byte) 0xff, 'c'});
     }
 
     @Test

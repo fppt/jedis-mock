@@ -2,9 +2,12 @@ package com.github.fppt.jedismock.comparisontests.functions;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import com.github.fppt.jedismock.comparisontests.Skip;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -70,14 +73,14 @@ public class FunctionFlagsTest {
         assertThat(jedis.fcall("f1", List.of(), List.of())).isEqualTo("OK");
     }
 
-    @Test
-    void unknownFlagsAreRejected(Jedis jedis) {
-        for (String flags : List.of("{'bogus'}", "{1}", "{true}", "{{}}", "{'no-writes', 5}")) {
-            assertThatThrownBy(() -> jedis.functionLoad(libraryWithFlags(flags)))
-                    .as(flags)
-                    .isInstanceOf(JedisDataException.class)
-                    .hasMessage("ERR Error registering functions: ERR unknown flag given");
-        }
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(strings = {"{'bogus'}", "{1}", "{true}", "{{}}", "{'no-writes', 5}"})
+    void unknownFlagsAreRejected(String flags, Jedis jedis) {
+        assertThatThrownBy(() -> jedis.functionLoad(libraryWithFlags(flags)))
+                .as(flags)
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage("ERR Error registering functions: ERR unknown flag given");
     }
 
     @Test

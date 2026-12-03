@@ -2,9 +2,15 @@ package com.github.fppt.jedismock.comparisontests.functions;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import com.github.fppt.jedismock.comparisontests.Skip;
+import java.util.stream.Stream;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 import redis.clients.jedis.exceptions.JedisDataException;
@@ -15,6 +21,7 @@ import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementa
 import static com.github.fppt.jedismock.comparisontests.functions.FunctionUtils.getSingleFunctionLibraryCode;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @ComparisonTest(source = KeyValueStore.class)
 public class FCallTest {
@@ -30,13 +37,14 @@ public class FCallTest {
         assertThat(jedis.fcall("test", List.of(), List.of())).isEqualTo("hello");
     }
 
-    @Test
-    void functionNamesAreCaseInsensitive(Jedis jedis) {
-        assertThat(List.of(new String[]{"test", "TEST"}, new String[]{"TEST", "test"})).allSatisfy(names -> {
-            jedis.functionFlush();
-            assertThat(jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test", names[0], "return 'hello'"))).isEqualTo("test");
-            assertThat(jedis.fcall(names[1], List.of(), List.of())).isEqualTo("hello");
-        });
+    @ParameterizedTest
+    @ComparisonArguments(2)
+    @CsvSource({"test, TEST", "TEST, test"})
+    void functionNamesAreCaseInsensitive(String registered, String called, Jedis jedis) {
+        jedis.functionFlush();
+        assertThat(jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test", registered, "return 'hello'")))
+                .isEqualTo("test");
+        assertThat(jedis.fcall(called, List.of(), List.of())).isEqualTo("hello");
     }
 
     @Test
@@ -47,36 +55,25 @@ public class FCallTest {
                 .hasMessage("ERR Function not found");
     }
 
-    @Test
-    void rejectsCallWithInvalidNumKeys(Jedis jedis) {
-        assertThat(jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test", "test", "return 'hello'"))).isEqualTo("test");
+    @ParameterizedTest(name = "[{index}] {0}")
+    @ComparisonArguments(2)
+    @MethodSource("invalidNumKeyArguments")
+    void rejectsCallWithInvalidNumKeys(List<String> args, String expected, Jedis jedis) {
+        assertThat(jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test", "test", "return 'hello'")))
+                .isEqualTo("test");
+        assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.FCALL, args.toArray(String[]::new)))
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage(expected);
+    }
 
-        assertThatThrownBy(() ->
-                jedis.sendCommand(Protocol.Command.FCALL, "test"))
-                .isInstanceOf(JedisDataException.class)
-                .hasMessage("ERR wrong number of arguments for 'fcall' command");
-        assertThat(List.of(
-                new String[]{"test", ""},
-                new String[]{"test", "bad_arg"}
-        )).allSatisfy(args ->
-                assertThatThrownBy(() ->
-                        jedis.sendCommand(Protocol.Command.FCALL, args))
-                        .isInstanceOf(JedisDataException.class)
-                        .hasMessage("ERR Bad number of keys provided")
-        );
-        assertThat(List.of(
-                new String[]{"test", "1"},
-                new String[]{"test", "2", "key"}
-        )).allSatisfy(args ->
-                assertThatThrownBy(() ->
-                        jedis.sendCommand(Protocol.Command.FCALL, args))
-                        .isInstanceOf(JedisDataException.class)
-                        .hasMessage("ERR Number of keys can't be greater than number of args")
-        );
-        assertThatThrownBy(() ->
-                jedis.sendCommand(Protocol.Command.FCALL, "test", "-1", "key"))
-                .isInstanceOf(JedisDataException.class)
-                .hasMessage("ERR Number of keys can't be negative");
+    static Stream<Arguments> invalidNumKeyArguments() {
+        return Stream.of(
+                arguments(List.of("test"), "ERR wrong number of arguments for 'fcall' command"),
+                arguments(List.of("test", ""), "ERR Bad number of keys provided"),
+                arguments(List.of("test", "bad_arg"), "ERR Bad number of keys provided"),
+                arguments(List.of("test", "1"), "ERR Number of keys can't be greater than number of args"),
+                arguments(List.of("test", "2", "key"), "ERR Number of keys can't be greater than number of args"),
+                arguments(List.of("test", "-1", "key"), "ERR Number of keys can't be negative"));
     }
 
     @Test

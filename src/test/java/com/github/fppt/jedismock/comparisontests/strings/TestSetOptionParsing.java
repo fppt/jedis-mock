@@ -2,8 +2,11 @@ package com.github.fppt.jedismock.comparisontests.strings;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import org.assertj.core.api.SoftAssertions;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 
@@ -137,18 +140,16 @@ public class TestSetOptionParsing {
         softly.assertAll();
     }
 
-    @Test
-    public void nonPositiveExpirationIsRejected(Jedis jedis) {
-        SoftAssertions softly = new SoftAssertions();
-        for (String option : new String[]{"ex", "px", "exat", "pxat"}) {
-            softly.assertThatThrownBy(() -> set(jedis, "foo", "bar", option, "0"))
-                    .describedAs("SET foo bar %s 0", option)
-                    .hasMessage(INVALID_EXPIRE);
-            softly.assertThatThrownBy(() -> set(jedis, "foo", "bar", option, "-1"))
-                    .describedAs("SET foo bar %s -1", option)
-                    .hasMessage(INVALID_EXPIRE);
-        }
-        softly.assertAll();
+    @ParameterizedTest
+    @ComparisonArguments(2)
+    @CsvSource({
+        "ex, 0", "px, 0", "exat, 0", "pxat, 0",
+        "ex, -1", "px, -1", "exat, -1", "pxat, -1"
+    })
+    public void nonPositiveExpirationIsRejected(String option, String value, Jedis jedis) {
+        assertThatThrownBy(() -> set(jedis, "foo", "bar", option, value))
+                .describedAs("SET foo bar %s %s", option, value)
+                .hasMessage(INVALID_EXPIRE);
     }
 
     @Test

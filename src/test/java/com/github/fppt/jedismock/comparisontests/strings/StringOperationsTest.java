@@ -1,9 +1,11 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
-import org.assertj.core.api.SoftAssertions;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
@@ -14,7 +16,6 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.stream.LongStream;
 
 import static java.lang.Integer.parseInt;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -195,24 +196,15 @@ public class StringOperationsTest {
         assertThat(jedis.get("foo".getBytes())).containsExactlyInAnyOrder(msg);
     }
 
-    @Test
-    public void testSetExInvalidTime(Jedis jedis) {
-        SoftAssertions softly = new SoftAssertions();
-        LongStream.of(
-                9223370399119966L,
-                9223372036854776L,
-                10000000000000000L,
-                18446744073709561L,
-                -9223372036854776L,
-                -9999999999999999L,
-                -100L,
-                0L
-        ).forEach(
-                v -> softly.assertThatThrownBy(() ->
-                                jedis.setex("foo", v, "bar"))
-                        .hasMessage("ERR invalid expire time in 'setex' command")
-        );
-        softly.assertAll();
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(longs = {
+        9223370399119966L, 9223372036854776L, 10000000000000000L, 18446744073709561L,
+        -9223372036854776L, -9999999999999999L, -100L, 0L
+    })
+    public void testSetExInvalidTime(long seconds, Jedis jedis) {
+        assertThatThrownBy(() -> jedis.setex("foo", seconds, "bar"))
+                .hasMessage("ERR invalid expire time in 'setex' command");
     }
 
     @Test

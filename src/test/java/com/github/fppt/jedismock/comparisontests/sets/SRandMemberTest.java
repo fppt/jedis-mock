@@ -1,8 +1,11 @@
 package com.github.fppt.jedismock.comparisontests.sets;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.Jedis;
 
 import java.util.Arrays;
@@ -46,12 +49,11 @@ public class SRandMemberTest {
         }
     }
 
-    @Test
-    void randMemberOverNonExistentMustReturnEmptyList(Jedis jedis) {
-        //Checking negative, positive and zero range
-        for (int i = -3; i < 4; i++) {
-            assertThat(jedis.srandmember("foo", i)).isEmpty();
-        }
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(ints = {-3, -2, -1, 0, 1, 2, 3})
+    void randMemberOverNonExistentMustReturnEmptyList(int count, Jedis jedis) {
+        assertThat(jedis.srandmember("foo", count)).isEmpty();
     }
 
     @Test

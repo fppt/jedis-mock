@@ -2,10 +2,15 @@ package com.github.fppt.jedismock.comparisontests.hashes;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStore;
 import com.github.fppt.jedismock.comparisontests.Skip;
-import org.assertj.core.api.SoftAssertions;
+import java.util.function.Consumer;
+import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.args.ExpiryOption;
@@ -14,11 +19,12 @@ import redis.clients.jedis.util.SafeEncoder;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.Callable;
 import java.util.stream.Stream;
 
 import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Named.named;
 
 @ComparisonTest(source = KeyValueStore.class)
 public class HashValuesExpirationTest {
@@ -143,42 +149,41 @@ public class HashValuesExpirationTest {
                 .containsExactly(-1L, expireAt);
     }
 
-    @Test
-    void notEnoughArguments(Jedis jedis) {
-        SoftAssertions softly = new SoftAssertions();
-        Stream.of(
-                (Callable<?>) () -> jedis.hexpire("mykey", 1),
-                (Callable<?>) () -> jedis.hpexpire("mykey", 20),
-                () -> jedis.hexpireTime("mykey"),
-                () -> jedis.hpexpireTime("mykey"),
-                () -> jedis.httl("mykey"),
-                () -> jedis.hpttl("mykey")
-        ).forEach(v -> softly
-                .assertThatThrownBy(v::call)
-                .hasMessageContaining("ERR wrong number of arguments"));
-        softly.assertAll();
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @MethodSource("commandsWithoutFields")
+    void notEnoughArguments(Consumer<Jedis> call, Jedis jedis) {
+        assertThatThrownBy(() -> call.accept(jedis))
+                .hasMessageContaining("ERR wrong number of arguments");
     }
 
-    @Test
+    static Stream<Named<Consumer<Jedis>>> commandsWithoutFields() {
+        return Stream.of(
+                named("HEXPIRE", jedis -> jedis.hexpire("mykey", 1)),
+                named("HPEXPIRE", jedis -> jedis.hpexpire("mykey", 20)),
+                named("HEXPIRETIME", jedis -> jedis.hexpireTime("mykey")),
+                named("HPEXPIRETIME", jedis -> jedis.hpexpireTime("mykey")),
+                named("HTTL", jedis -> jedis.httl("mykey")),
+                named("HPTTL", jedis -> jedis.hpttl("mykey")));
+    }
+
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(strings = {
+        "hexpire", "hpexpire", "hexpireat", "hpexpireat", "httl", "hpttl", "hexpiretime", "hpexpiretime", "hpersist"
+    })
     @Skip(value = VALKEY,
             description = "Omitting FIELDS gives a syntax or field-count error."
                     + " The expected reply explicitly identifies the missing FIELDS argument.")
-    void fieldsArgumentIsMissing(Jedis jedis) {
-        SoftAssertions softly = new SoftAssertions();
-        Stream.of("hexpire", "hpexpire", "hexpireat", "hpexpireat", "httl", "hpttl",
-                        "hexpiretime", "hpexpiretime", "hpersist")
-                .forEach(
-                        cmd ->
-                                softly.assertThatThrownBy(() -> jedis.sendCommand(
-                                                () -> SafeEncoder.encode(cmd),
-                                                SafeEncoder.encode("mykey"),
-                                                SafeEncoder.encode("1"),
-                                                SafeEncoder.encode("a"),
-                                                SafeEncoder.encode("b"),
-                                                SafeEncoder.encode("c")))
-                                        .hasMessageContaining("ERR Mandatory argument FIELDS is missing " +
-                                                "or not at the right position"));
-        softly.assertAll();
+    void fieldsArgumentIsMissing(String command, Jedis jedis) {
+        assertThatThrownBy(() -> jedis.sendCommand(
+                () -> SafeEncoder.encode(command),
+                SafeEncoder.encode("mykey"),
+                SafeEncoder.encode("1"),
+                SafeEncoder.encode("a"),
+                SafeEncoder.encode("b"),
+                SafeEncoder.encode("c")))
+                .hasMessageContaining("ERR Mandatory argument FIELDS is missing or not at the right position");
     }
 
     @Test
