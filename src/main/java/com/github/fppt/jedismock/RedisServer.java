@@ -100,6 +100,17 @@ public class RedisServer {
         return this;
     }
 
+    /**
+     * Resets the random sequence used by SRANDMEMBER and SPOP across databases.
+     * Replaying results requires the same source iteration order and command order.
+     */
+    public RedisServer setRandomSeed(long seed) {
+        synchronized (redisBases) {
+            configuration.setRandomSeed(seed);
+        }
+        return this;
+    }
+
     public RedisServer start() throws IOException {
         rejectIfInsideCommandHandler("start");
         synchronized (lifecycle) {

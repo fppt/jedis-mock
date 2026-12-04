@@ -1,5 +1,6 @@
 package com.github.fppt.jedismock.operations.sets;
 
+import com.github.fppt.jedismock.datastructures.RandomSampler;
 import com.github.fppt.jedismock.datastructures.Slice;
 import com.github.fppt.jedismock.operations.AbstractRedisOperation;
 import com.github.fppt.jedismock.operations.RedisCommand;
@@ -7,8 +8,6 @@ import com.github.fppt.jedismock.server.Response;
 import com.github.fppt.jedismock.storage.KeyspaceEvent;
 import com.github.fppt.jedismock.storage.RedisBase;
 
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
@@ -21,12 +20,11 @@ class SPop extends AbstractRedisOperation {
     }
 
     private List<Slice> popper(Set<Slice> collection, int numberToBeRemoved) {
-        List<Slice> result = new ArrayList<>();
-        Iterator<Slice> it = collection.iterator();
-
-        while (numberToBeRemoved-- > 0 && it.hasNext()) {
-            result.add(Response.bulkString(it.next()));
-            it.remove();
+        List<Slice> result = RandomSampler.sampleDistinct(collection, numberToBeRemoved, base().getRandom());
+        for (int i = 0; i < result.size(); i++) {
+            Slice member = result.get(i);
+            collection.remove(member);
+            result.set(i, Response.bulkString(member));
         }
 
         return result;
@@ -42,6 +40,10 @@ class SPop extends AbstractRedisOperation {
 
         if (set.isEmpty()) {
             return params().size() > 1 ? Response.EMPTY_ARRAY : Response.NULL;
+        }
+
+        if (numberOfElementsToBeRemoved <= 0) {
+            return Response.EMPTY_ARRAY;
         }
 
         List<Slice> removedElements = popper(set, numberOfElementsToBeRemoved);

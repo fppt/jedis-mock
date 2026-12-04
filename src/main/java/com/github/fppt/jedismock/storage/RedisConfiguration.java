@@ -3,6 +3,7 @@ package com.github.fppt.jedismock.storage;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 
 /**
  * A thin, server-wide {@code CONFIG} namespace: a plain key→value store that
@@ -19,18 +20,30 @@ import java.util.Map;
  * <p>
  * Keys are treated case-insensitively, matching Redis. Server-wide, so the value
  * is shared across all of a server's connections. Only the {@code CONFIG}
- * command touches it, and that runs under the shared data lock
+ * command touches these values, and that runs under the shared data lock
  * ({@link OperationExecutorState#lock()}), so a plain {@link HashMap} suffices —
  * no internal synchronization is needed (unlike {@link ScriptingManager}, which
- * is read off-lock by the BUSY gate).
+ * is read off-lock by the BUSY gate). A shared random generator also supports
+ * reproducible set sampling through {@link com.github.fppt.jedismock.RedisServer#setRandomSeed(long)}.
  */
 public final class RedisConfiguration {
     /** Default {@code proto-max-bulk-len}, matching real Redis (512 MB). */
     private static final long DEFAULT_PROTO_MAX_BULK_LEN = 512L * 1024 * 1024;
 
     private final Map<String, String> values = new HashMap<>();
+    private Random random = new Random();
     private long protoMaxBulkLen = DEFAULT_PROTO_MAX_BULK_LEN;
     private KeyspaceNotificationOptions keyspaceNotificationOptions = KeyspaceNotificationOptions.DISABLED;
+
+    /** The shared generator used by set sampling commands under the data lock. */
+    public Random getRandom() {
+        return random;
+    }
+
+    /** Resets the sampling sequence. Called under the server's data lock. */
+    public void setRandomSeed(long seed) {
+        random = new Random(seed);
+    }
 
     public void set(String key, String value) {
         values.put(key.toLowerCase(Locale.ROOT), value);

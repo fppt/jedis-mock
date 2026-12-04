@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -95,6 +96,10 @@ public class RedisBase {
 
     public Clock getClock() {
         return clockSupplier.get();
+    }
+
+    public Random getRandom() {
+        return configuration.getRandom();
     }
 
     public Set<Slice> keys() {
