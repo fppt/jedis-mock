@@ -1,9 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.assertj.core.api.SoftAssertions;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
@@ -14,18 +15,17 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.stream.LongStream;
 
 import static java.lang.Integer.parseInt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class StringOperationsTest {
 
     private final static byte[] msg = new byte[]{(byte) 0xbe};
 
-    @TestTemplate
+    @Test
     public void whenSettingKeyAndRetrievingIt_CorrectResultIsReturned(Jedis jedis) {
         String key = "key";
         String value = "value";
@@ -35,7 +35,7 @@ public class StringOperationsTest {
         assertThat(jedis.get(key)).isEqualTo(value);
     }
 
-    @TestTemplate
+    @Test
     public void whenConcurrentlyIncrementingAndDecrementingCount_EnsureFinalCountIsCorrect(
             final Jedis jedis, HostAndPort hostAndPort) throws InterruptedException {
         String key = "my-count-tracker";
@@ -62,7 +62,7 @@ public class StringOperationsTest {
         assertThat(parseInt(jedis.get(key))).isEqualTo(25);
     }
 
-    @TestTemplate
+    @Test
     void concurrentIncrementOfOriginallyEmptyKey(final Jedis jedis, HostAndPort hostAndPort) throws InterruptedException {
         List<Callable<Void>> callables = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
@@ -79,7 +79,7 @@ public class StringOperationsTest {
         assertThat(parseInt(jedis.get("testKey"))).isEqualTo(5);
     }
 
-    @TestTemplate
+    @Test
     public void incrDoesNotClearTtl(Jedis jedis) {
         String key = "mykey";
         jedis.set(key, "0");
@@ -91,7 +91,7 @@ public class StringOperationsTest {
         assertThat(ttl).isGreaterThan(0);
     }
 
-    @TestTemplate
+    @Test
     public void incrByDoesNotClearTtl(Jedis jedis) {
         String key = "mykey";
         jedis.set(key, "0");
@@ -103,7 +103,7 @@ public class StringOperationsTest {
         assertThat(ttl).isGreaterThan(0);
     }
 
-    @TestTemplate
+    @Test
     public void whenIncrementingWithIncrByFloat_ensureValuesAreCorrect(Jedis jedis) {
         jedis.set("key", "0");
         jedis.incrByFloat("key", 1.);
@@ -112,7 +112,7 @@ public class StringOperationsTest {
         assertThat(jedis.get("key")).isEqualTo("2.5");
     }
 
-    @TestTemplate
+    @Test
     public void incrByFloatDoesNotClearTtl(Jedis jedis) {
         String key = "mykey";
         jedis.set(key, "0");
@@ -124,7 +124,7 @@ public class StringOperationsTest {
         assertThat(ttl).isGreaterThan(0);
     }
 
-    @TestTemplate
+    @Test
     public void whenIncrementingWithIncrBy_ensureValuesAreCorrect(Jedis jedis) {
         jedis.set("key", "0");
         jedis.incrBy("key", 1);
@@ -133,7 +133,7 @@ public class StringOperationsTest {
         assertThat(jedis.get("key")).isEqualTo("3");
     }
 
-    @TestTemplate
+    @Test
     public void whenIncrementingText_ensureException(Jedis jedis) {
         jedis.set("key", "foo");
         assertThatThrownBy(() -> jedis.incrBy("key", 1))
@@ -142,7 +142,7 @@ public class StringOperationsTest {
                 .isInstanceOf(JedisDataException.class);
     }
 
-    @TestTemplate
+    @Test
     public void decrDoesNotClearTtl(Jedis jedis) {
         String key = "mykey";
         jedis.set(key, "0");
@@ -154,7 +154,7 @@ public class StringOperationsTest {
         assertThat(ttl).isGreaterThan(0);
     }
 
-    @TestTemplate
+    @Test
     public void decrByDoesNotClearTtl(Jedis jedis) {
         String key = "mykey";
         jedis.set(key, "0");
@@ -166,7 +166,7 @@ public class StringOperationsTest {
         assertThat(ttl).isGreaterThan(0);
     }
 
-    @TestTemplate
+    @Test
     public void decrByLongOverflow(Jedis jedis) {
         String key = "mykey";
         jedis.decrBy(key, Long.MAX_VALUE);
@@ -177,45 +177,36 @@ public class StringOperationsTest {
                 "decrement would overflow");
     }
 
-    @TestTemplate
+    @Test
     public void emptyDel(Jedis jedis) {
         assertThatThrownBy(() -> jedis.del(new String[0])).hasMessageContaining(
                 "wrong number of arguments for 'del' command");
     }
 
-    @TestTemplate
+    @Test
     public void testSetNXNonUTF8binary(Jedis jedis) {
         jedis.setnx("foo".getBytes(), msg);
         assertThat(jedis.get("foo".getBytes())).containsExactlyInAnyOrder(msg);
     }
 
-    @TestTemplate
+    @Test
     public void testSetEXNonUTF8binary(Jedis jedis) {
         jedis.setex("foo".getBytes(), 100, msg);
         assertThat(jedis.get("foo".getBytes())).containsExactlyInAnyOrder(msg);
     }
 
-    @TestTemplate
-    public void testSetExInvalidTime(Jedis jedis) {
-        SoftAssertions softly = new SoftAssertions();
-        LongStream.of(
-                9223370399119966L,
-                9223372036854776L,
-                10000000000000000L,
-                18446744073709561L,
-                -9223372036854776L,
-                -9999999999999999L,
-                -100L,
-                0L
-        ).forEach(
-                v -> softly.assertThatThrownBy(() ->
-                                jedis.setex("foo", v, "bar"))
-                        .hasMessage("ERR invalid expire time in 'setex' command")
-        );
-        softly.assertAll();
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(longs = {
+        9223370399119966L, 9223372036854776L, 10000000000000000L, 18446744073709561L,
+        -9223372036854776L, -9999999999999999L, -100L, 0L
+    })
+    public void testSetExInvalidTime(long seconds, Jedis jedis) {
+        assertThatThrownBy(() -> jedis.setex("foo", seconds, "bar"))
+                .hasMessage("ERR invalid expire time in 'setex' command");
     }
 
-    @TestTemplate
+    @Test
     public void testSetInvalidNegativeTime(Jedis jedis) {
         assertThatThrownBy(() ->
                 jedis.set("a", "b", SetParams.setParams().ex(-1)))
@@ -223,25 +214,25 @@ public class StringOperationsTest {
                 .hasMessageContaining("ERR invalid expire time");
     }
 
-    @TestTemplate
+    @Test
     public void testMsetNonUTF8binary(Jedis jedis) {
         jedis.mset("foo".getBytes(), msg);
         assertThat(jedis.get("foo".getBytes())).containsExactlyInAnyOrder(msg);
     }
 
-    @TestTemplate
+    @Test
     public void testGetSetNonUTF8binary(Jedis jedis) {
         jedis.getSet("foo".getBytes(), msg);
         assertThat(jedis.get("foo".getBytes())).containsExactlyInAnyOrder(msg);
     }
 
-    @TestTemplate
+    @Test
     public void testGetSetEmptyString(Jedis jedis) {
         jedis.getSet("foo", "");
         assertThat(jedis.get("foo")).isEqualTo("");
     }
 
-    @TestTemplate
+    @Test
     public void getSetClearsTtl(Jedis jedis) {
         String key = "mykey";
         jedis.set(key, "old");
@@ -252,7 +243,7 @@ public class StringOperationsTest {
         assertThat(jedis.ttl(key)).isEqualTo(-1);
     }
 
-    @TestTemplate
+    @Test
     public void msetClearsTtl(Jedis jedis) {
         String key = "mykey";
         jedis.set(key, "old");

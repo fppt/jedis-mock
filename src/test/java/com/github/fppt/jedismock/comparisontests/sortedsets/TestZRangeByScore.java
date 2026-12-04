@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 import redis.clients.jedis.resps.Tuple;
@@ -13,18 +12,18 @@ import static java.lang.Double.POSITIVE_INFINITY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZRangeByScore {
 
     private static final String ZSET_KEY = "myzset";
 
-    @TestTemplate
+    @Test
     public void whenUsingZrangeByScore_EnsureItReturnsEmptySetForNonDefinedKey(Jedis jedis) {
         assertThat(jedis.zrangeByScore(ZSET_KEY, "-inf", "+inf")).isEmpty();
         assertThat(jedis.zrangeByScoreWithScores(ZSET_KEY, "-inf", "+inf")).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrangeByScore_EnsureItReturnsEverythingWithPlusMinusInfinity(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "one");
         jedis.zadd(ZSET_KEY, 1, "two");
@@ -35,7 +34,7 @@ public class TestZRangeByScore {
     }
 
 
-    @TestTemplate
+    @Test
     public void whenUsingZrangeByScore_EnsureItReturnsSetWhenLowestAndHighestScoresSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -53,7 +52,7 @@ public class TestZRangeByScore {
 
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItReturnsValueWhenIntervalSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -69,7 +68,7 @@ public class TestZRangeByScore {
 
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItDoesNotReturnValueWhenExclusiveIntervalSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -82,7 +81,7 @@ public class TestZRangeByScore {
         assertThat(jedis.zrangeByScoreWithScores(ZSET_KEY, "-inf", "(2")).containsExactly(new Tuple("one", 1.));
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItReturnsValuesAccordingToSpecifiedInterval(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -106,7 +105,7 @@ public class TestZRangeByScore {
     }
 
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItReturnsValuesAccordingToSpecifiedIntervalWithNegative(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, -2, "minustwo");
@@ -122,7 +121,7 @@ public class TestZRangeByScore {
                 new Tuple("one", 1.));
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItReturnsValuesWithLimitAndOffset(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -142,7 +141,7 @@ public class TestZRangeByScore {
                 new Tuple("four", 4.));
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItThrowsExceptionsWhenStartAndEndHaveWrongFormat(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -160,7 +159,7 @@ public class TestZRangeByScore {
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     void sortElementsWithSameScoreLexicographically(Jedis jedis) {
         jedis.zadd("foo", 42, "def");
         jedis.zadd("foo", 42, "abc");
@@ -168,7 +167,7 @@ public class TestZRangeByScore {
         assertThat(list).containsExactly("abc");
     }
 
-    @TestTemplate
+    @Test
     void minusInfinity(Jedis jedis) {
         jedis.zadd("foo", 0, "abc");
         jedis.zadd("foo", 1, "def");
@@ -176,19 +175,19 @@ public class TestZRangeByScore {
         assertThat(list).containsExactly("abc", "def");
     }
 
-    @TestTemplate
+    @Test
     void outOfOrderBounds(Jedis jedis) {
         jedis.zadd("foo", 42, "bar");
         assertThat(jedis.zrangeByScore("foo", 5, 2)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void negativeCount(Jedis jedis) {
         jedis.zadd("foo", 17, "bar");
         assertThat(jedis.zrangeByScore("foo", 0, 42, 0, -1)).containsExactly("bar");
     }
 
-    @TestTemplate
+    @Test
     void testZRangeByScoreInclusiveRange(Jedis jedis) {
         jedis.zadd(ZSET_KEY, Double.NEGATIVE_INFINITY, "a");
         jedis.zadd(ZSET_KEY, 1, "b");
@@ -203,7 +202,7 @@ public class TestZRangeByScore {
         assertThat(jedis.zrangeByScore(ZSET_KEY, 4, POSITIVE_INFINITY)).containsExactly("e", "f", "g");
     }
 
-    @TestTemplate
+    @Test
     void testZRangeByScoreInclusive(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "b");
         jedis.zadd(ZSET_KEY, 2, "c");
@@ -215,7 +214,7 @@ public class TestZRangeByScore {
         assertThat(jedis.zrangeByScore(ZSET_KEY, "-inf", "-6")).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void testZRangeByScoreExclusiveRange(Jedis jedis) {
         jedis.zadd(ZSET_KEY, Double.NEGATIVE_INFINITY, "a");
         jedis.zadd(ZSET_KEY, 1, "b");
@@ -230,7 +229,7 @@ public class TestZRangeByScore {
         assertThat(jedis.zrangeByScore(ZSET_KEY, "(4", "(+inf")).containsExactly("f");
     }
 
-    @TestTemplate
+    @Test
     void testZRangeByScoreExclusive(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "b");
         jedis.zadd(ZSET_KEY, 2, "c");
@@ -244,7 +243,7 @@ public class TestZRangeByScore {
         assertThat(jedis.zrangeByScore(ZSET_KEY, "(-inf", "(-6")).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void testZRangeByScoreEmptyInnerRange(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "b");
         jedis.zadd(ZSET_KEY, 2, "c");
@@ -257,13 +256,13 @@ public class TestZRangeByScore {
         assertThat(jedis.zrangeByScore(ZSET_KEY, "(2.4", "(2.6")).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void testZRangeByScoreNonValueMin(Jedis jedis) {
         assertThatThrownBy(() -> jedis.zrangeByScore("fooz", "str", "2.6"))
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     void testZRangeNoLimitWithScore(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "one");
         jedis.zadd(ZSET_KEY, 2, "two");

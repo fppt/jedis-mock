@@ -1,16 +1,15 @@
 package com.github.fppt.jedismock.comparisontests.keys;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestPersist {
 
-    @TestTemplate
+    @Test
     public void testPersistExistingWithTTL(Jedis jedis) throws Exception {
         jedis.psetex("a", 300, "v");
         assertThat(jedis.ttl("a")).isLessThanOrEqualTo(300);
@@ -21,7 +20,7 @@ public class TestPersist {
         assertThat(jedis.get("a")).isEqualTo("v");
     }
 
-    @TestTemplate
+    @Test
     public void testPersistExistingWithoutTTL(Jedis jedis) {
         jedis.set("key", "value");
         assertThat(jedis.persist("key")).isEqualTo(0);
@@ -29,7 +28,7 @@ public class TestPersist {
         assertThat(jedis.get("key")).isEqualTo("value");
     }
 
-    @TestTemplate
+    @Test
     public void testPersistNotExisting(Jedis jedis) {
         assertThat(jedis.persist("foo")).isEqualTo(0);
         assertThat(jedis.ttl("foo")).isEqualTo(-2);

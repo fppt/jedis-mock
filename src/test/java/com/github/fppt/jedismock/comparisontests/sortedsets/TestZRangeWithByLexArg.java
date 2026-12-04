@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 import redis.clients.jedis.params.ZRangeParams;
@@ -16,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static redis.clients.jedis.params.ZRangeParams.zrangeByLexParams;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZRangeWithByLexArg {
 
     private final String key = "mykey";
@@ -32,36 +31,36 @@ public class TestZRangeWithByLexArg {
         assertThat(result).isEqualTo(4L);
     }
 
-    @TestTemplate
+    @Test
     public void zrangebylexNonExistingKey(Jedis jedis) {
         assertThat(jedis.zrange("nosuchkey", zrangeByLexParams("-", "+"))).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void zrangebylexKeysCorrectOrderUnbounded(Jedis jedis) {
         List<String> results = jedis.zrange(key, ZRangeParams.zrangeByLexParams("-", "+"));
         assertThat(results).containsExactly("aaa", "bbb", "ccc", "ddd");
     }
 
-    @TestTemplate
+    @Test
     void zrangebylexKeysCorrectOrderBounded(Jedis jedis) {
         List<String> results = jedis.zrange(key, ZRangeParams.zrangeByLexParams("[bbb", "(ddd"));
         assertThat(results).containsExactly("bbb", "ccc");
     }
 
-    @TestTemplate
+    @Test
     public void zrevrangebylexKeysCorrectOrderUnbounded(Jedis jedis) {
         List<String> results = jedis.zrange(key, ZRangeParams.zrangeByLexParams("+", "-").rev());
         assertThat(results).containsExactly("ddd", "ccc", "bbb", "aaa");
     }
 
-    @TestTemplate
+    @Test
     void zrevrangebylexKeysCorrectOrderBounded(Jedis jedis) {
         List<String> results = jedis.zrange(key, ZRangeParams.zrangeByLexParams("[ddd", "(bbb").rev());
         assertThat(results).containsExactly("ddd", "ccc");
     }
 
-    @TestTemplate
+    @Test
     public void zrangebylexKeysThrowsOnIncorrectParameters(Jedis jedis) {
         assertThatThrownBy(() -> jedis.zrange(key, zrangeByLexParams("b", "[d")))
                 .isInstanceOf(JedisDataException.class);

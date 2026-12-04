@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.server;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.List;
@@ -11,10 +10,10 @@ import static java.lang.Long.parseLong;
 import static java.lang.Math.abs;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class ServerOperationsTest {
 
-    @TestTemplate
+    @Test
     public void whenUsingFlushall_EnsureEverythingIsDeleted(Jedis jedis) {
         String key = "my-super-special-key";
         String value = "my-not-so-special-value";
@@ -26,7 +25,7 @@ public class ServerOperationsTest {
         assertThat(jedis.get(key)).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingFlushdb_EnsureEverythingIsDeleted(Jedis jedis) {
         String key = "my-super-special-key";
         String value = "my-not-so-special-value";
@@ -38,7 +37,7 @@ public class ServerOperationsTest {
         assertThat(jedis.get(key)).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void whenCountingKeys_EnsureExpiredKeysAreNotCounted(Jedis jedis) throws InterruptedException {
         jedis.hset("test", "key", "value");
         jedis.expire("test", 1L);
@@ -47,12 +46,12 @@ public class ServerOperationsTest {
         assertThat(jedis.dbSize()).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void whenGettingInfo_EnsureSomeDateIsReturned(Jedis jedis) {
         assertThat(jedis.info()).isNotNull();
     }
 
-    @TestTemplate
+    @Test
     public void timeReturnsCurrentTime(Jedis jedis) {
         long currentTime = System.currentTimeMillis() / 1000;
         List<String> time = jedis.time();
@@ -62,7 +61,7 @@ public class ServerOperationsTest {
         Long.parseLong(time.get(1));
     }
 
-    @TestTemplate
+    @Test
     public void dbSizeReturnsCount(Jedis jedis) {
         String HASH = "hash";
         String FIELD_1 = "field1";

@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.pubsub;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPubSub;
@@ -39,19 +38,19 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>{@link JedisPubSub} dispatches its callbacks on a single thread in the exact
  * order frames arrive on the wire, so the order in which {@code onSubscribe} and
  * {@code onMessage} fire is precisely the on-the-wire ordering we care about. This
- * {@link TestTemplate} runs against both servers:
+ * {@link Test} runs against both servers:
  * <ul>
  *   <li><b>real</b>: passes -- {@code onSubscribe} always fires first.</li>
  *   <li><b>mock</b>: fails -- {@code onMessage} fires before {@code onSubscribe}.</li>
  * </ul>
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class SubscribeAckOrderingTest {
 
     private static final String PAYLOAD = "unlock";
     private static final int ROUNDS = 3000;
 
-    @TestTemplate
+    @Test
     public void subscribeAckIsAlwaysDeliveredBeforeAnyMessage(HostAndPort hostAndPort) throws Exception {
         final AtomicReference<String> currentChannel = new AtomicReference<>("warmup");
         final AtomicBoolean stopPublisher = new AtomicBoolean(false);

@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.bitmaps;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.Arrays;
@@ -13,7 +12,7 @@ import java.util.Random;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class BitMapsOperationsTest {
 
     private final List<Integer> bits = Arrays.asList(2, 3, 5, 10, 11, 14);
@@ -25,14 +24,14 @@ public class BitMapsOperationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     void testSetBitByBitValue(Jedis jedis) {
         for (int i = 0; i <= Collections.max(bits); i++) {
             assertThat(jedis.getbit("bm", i)).isEqualTo(bits.contains(i));
         }
     }
 
-    @TestTemplate
+    @Test
     void testGetStringRepresentation(Jedis jedis) {
         jedis.set("bm2".getBytes(), jedis.get("bm".getBytes()));
         for (int i = 0; i <= Collections.max(bits); i++) {
@@ -40,7 +39,7 @@ public class BitMapsOperationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void testGetOperationRepeatable(Jedis jedis) {
         byte[] buf = jedis.get("bm".getBytes());
         jedis.set("bm2".getBytes(), buf);
@@ -48,7 +47,7 @@ public class BitMapsOperationsTest {
         assertThat(buf2).containsExactlyInAnyOrder(buf);
     }
 
-    @TestTemplate
+    @Test
     void testValueAftersetbit(Jedis jedis) {
         jedis.setbit("foo", 0L, true);
         assertThat(jedis.getbit("foo", 0L)).isTrue();
@@ -59,7 +58,7 @@ public class BitMapsOperationsTest {
 
     }
 
-    @TestTemplate
+    @Test
     public void testStringAndBitmapGet(Jedis jedis) {
         jedis.set("something", "foo");
         jedis.setbit("something", 41, true);
@@ -68,7 +67,7 @@ public class BitMapsOperationsTest {
         assertThat(jedis.getbit("something2", 41)).isTrue();
     }
 
-    @TestTemplate
+    @Test
     public void bitsToString(Jedis jedis) {
         jedis.setbit("bitmapsarestrings", 2, true);
         jedis.setbit("bitmapsarestrings", 3, true);
@@ -80,14 +79,14 @@ public class BitMapsOperationsTest {
         assertThat(result).isEqualTo("42");
     }
 
-    @TestTemplate
+    @Test
     public void stringToBits(Jedis jedis) {
         jedis.set("foo", "e");
         assertThat(jedis.getbit("foo", 0)).isFalse();
         assertThat(jedis.getbit("foo", 1)).isTrue();
     }
 
-    @TestTemplate
+    @Test
     public void testLongSetBit(Jedis jedis) {
         int len = 256 * 8;
         jedis.del("mykey");
@@ -111,13 +110,13 @@ public class BitMapsOperationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void testNoOp(Jedis jedis) {
         jedis.setbit("noop", 100, false);
         assertThat(jedis.get("noop")).hasSize((100 + 7) / 8);
     }
 
-    @TestTemplate
+    @Test
     public void loadZeroes(Jedis jedis) {
         byte[] zeroes = new byte[17];
         jedis.set("zeroes".getBytes(), zeroes);
@@ -125,7 +124,7 @@ public class BitMapsOperationsTest {
         assertThat(jedis.get("zeroes".getBytes())).hasSize(17);
     }
 
-    @TestTemplate
+    @Test
     public void setbitOnExistingKeyDoesNotClearTtl(Jedis jedis) {
         String key = "mykey";
         jedis.set(key, "0");

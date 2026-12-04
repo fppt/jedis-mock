@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.args.ListPosition;
@@ -17,10 +16,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code X} variants report the same event as their unconditional forms.
  * Emptying a list additionally reports a <em>generic</em> {@code del}.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class ListKeyspaceNotificationsTest {
 
-    @TestTemplate
+    @Test
     public void pushCommandsPublishOneEventPerCommand(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "El")) {
             jedis.rpush("L", "a", "b", "c");
@@ -39,7 +38,7 @@ public class ListKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void popCommandsPublishPopThenGenericDelWhenEmptied(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Elg")) {
             jedis.rpush("L", "a", "b");
@@ -55,7 +54,7 @@ public class ListKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void blockingPopPublishesTheSamePopEvent(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "El")) {
             jedis.rpush("B", "a", "b");
@@ -69,7 +68,7 @@ public class ListKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void inPlaceMutationsPublishTheirOwnEvents(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "El")) {
             jedis.rpush("L", "a", "b", "c");
@@ -87,7 +86,7 @@ public class ListKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void trimmingNothingStillPublishesLtrim(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Elg")) {
             jedis.rpush("L", "a", "b", "c");
@@ -101,7 +100,7 @@ public class ListKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void mutatingAMissingListPublishesNothing(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Elg")) {
             jedis.ltrim("nosuchlist", 0, -1);
@@ -112,7 +111,7 @@ public class ListKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void rpoplpushPublishesDestinationPushBeforeSourcePop(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Elg")) {
             jedis.rpush("src", "a");
@@ -128,7 +127,7 @@ public class ListKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void sortWithStorePublishesSortstoreForTheDestination(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "El")) {
             jedis.rpush("unsorted", "3", "1", "2");
@@ -142,7 +141,7 @@ public class ListKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void listClassAloneMasksOtherClasses(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         //Mirrors the upstream "we are able to mask events" test
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "KEl")) {

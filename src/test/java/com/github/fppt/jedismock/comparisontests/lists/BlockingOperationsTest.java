@@ -1,12 +1,11 @@
 package com.github.fppt.jedismock.comparisontests.lists;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.TestErrorMessages;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Transaction;
@@ -25,7 +24,7 @@ import java.util.concurrent.TimeoutException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class BlockingOperationsTest {
 
     private ExecutorService blockingThread;
@@ -43,7 +42,7 @@ public class BlockingOperationsTest {
         blockingThread.shutdownNow();
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBrpoplpush_EnsureItBlocksAndCorrectResultsAreReturned(Jedis jedis) throws ExecutionException, InterruptedException {
         String list1key = "source list";
         String list2key = "target list";
@@ -70,7 +69,7 @@ public class BlockingOperationsTest {
         assertThat(results).hasSize(4);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBrpoplpushAndReachingTimeout_Return(Jedis jedis) {
         String list1key = "another source list";
         String list2key = "another target list";
@@ -80,7 +79,7 @@ public class BlockingOperationsTest {
         assertThat(result).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBrpoplpush_EnsureClientCanStillGetOtherResponsesInTimelyManner(Jedis jedis) {
         String list1key = "another another source list";
         String list2key = "another another target list";
@@ -105,7 +104,7 @@ public class BlockingOperationsTest {
         assertThat(jedis.get("k5")).isEqualTo("v5");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBlpop_EnsureItBlocksAndCorrectResultsAreReturned(Jedis jedis) throws ExecutionException, InterruptedException {
         String key = "list1_kfubdjkfnv";
         jedis.rpush(key, "d", "e", "f");
@@ -120,7 +119,7 @@ public class BlockingOperationsTest {
         assertThat(results).hasSize(2);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBlpop_EnsureItBlocksAndCorrectResultsAreReturnedOnMultipleList(Jedis jedis) throws ExecutionException, InterruptedException {
         String list1key = "list1_dkjfnvdk";
         String list2key = "list2_kjvnddkf";
@@ -144,7 +143,7 @@ public class BlockingOperationsTest {
         assertThat(results).hasSize(3);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBlpop_EnsureItTimeout(Jedis jedis) throws ExecutionException, InterruptedException, TimeoutException {
         String list1key = "list1_kdjfnvdsu";
         String list2key = "list2_mbhkdushy";
@@ -165,7 +164,7 @@ public class BlockingOperationsTest {
         future.get(4, TimeUnit.SECONDS);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBlpop_EnsureNotWokenByTransaction(Jedis jedis) throws ExecutionException, InterruptedException, TimeoutException {
         String listKey = "list_key";
 
@@ -184,7 +183,7 @@ public class BlockingOperationsTest {
         future.get(5, TimeUnit.SECONDS);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBlpop_EnsureDoesntBlockInsideTransaction(Jedis jedis) {
         String key = "blpop_transaction_key";
 
@@ -210,7 +209,7 @@ public class BlockingOperationsTest {
         }, TestErrorMessages.DEADLOCK_ERROR_MESSAGE);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBlpop_EnsureThrowsErrorOnNegativeTimeout(Jedis jedis) {
         String key = "blpop_negative_timeout_key";
         assertThatThrownBy(() -> jedis.blpop(-5, key))
@@ -221,7 +220,7 @@ public class BlockingOperationsTest {
                 .hasMessage("ERR timeout is negative");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBlpop_EnsureStillWaitsIfKeyIsNotList(Jedis jedis) throws ExecutionException, InterruptedException, TimeoutException {
         String key = "blpop_not_a_list_key";
 
@@ -246,7 +245,7 @@ public class BlockingOperationsTest {
         future.get(5, TimeUnit.SECONDS);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingBRPopLPush_ensureBlocksIndefinitely(Jedis jedis) throws InterruptedException, ExecutionException {
         String fromKey = "brpoplpush_from";
         String toKey = "brpoplpush_to";

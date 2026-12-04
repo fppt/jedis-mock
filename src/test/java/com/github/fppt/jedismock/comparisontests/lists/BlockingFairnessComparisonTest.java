@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.lists;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
@@ -33,10 +32,10 @@ import static org.junit.jupiter.api.Assertions.fail;
  * the only element and the first client blocked forever, hanging the test.
  * Iterating exercises the race repeatedly.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class BlockingFairnessComparisonTest {
 
-    @TestTemplate
+    @Test
     public void brpoplpushServesMultipleBlockedClientsInOrder(Jedis jedis, HostAndPort hostAndPort)
             throws InterruptedException {
         for (int i = 0; i < 20; i++) {

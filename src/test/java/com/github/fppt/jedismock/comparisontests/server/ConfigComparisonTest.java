@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.server;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -19,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * when a key-expiration listener is registered. The mock stores parameters in a
  * separate namespace and round-trips them, without otherwise changing behaviour.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class ConfigComparisonTest {
 
     /**
@@ -34,13 +33,13 @@ public class ConfigComparisonTest {
         jedis.configSet("maxmemory-policy", "noeviction");
     }
 
-    @TestTemplate
+    @Test
     public void getOfUnsetParameterReturnsEmptyValue(Jedis jedis) {
         Map<String, String> result = jedis.configGet("requirepass");
         assertThat(result).containsEntry("requirepass", "");
     }
 
-    @TestTemplate
+    @Test
     public void setThenGetRoundTripsTheValue(Jedis jedis) {
         assertThat(jedis.configSet("maxmemory-policy", "allkeys-lru")).isEqualTo("OK");
         assertThat(jedis.configGet("maxmemory-policy"))
@@ -52,7 +51,7 @@ public class ConfigComparisonTest {
      * a string a command may build. 1 MiB is real Redis's minimum, so it round-
      * trips on both, and SETRANGE checks the bound without allocating.
      */
-    @TestTemplate
+    @Test
     public void protoMaxBulkLenRoundTripsAndBoundsSetrange(Jedis jedis) {
         assertThat(jedis.configSet("proto-max-bulk-len", "1048576")).isEqualTo("OK");
         assertThat(jedis.configGet("proto-max-bulk-len"))
@@ -67,7 +66,7 @@ public class ConfigComparisonTest {
                 .hasMessageContaining("maximum allowed size");
     }
 
-    @TestTemplate
+    @Test
     public void appendBeyondProtoMaxBulkLenIsRejected(Jedis jedis) {
         jedis.configSet("proto-max-bulk-len", "1048576");
         jedis.del("big");

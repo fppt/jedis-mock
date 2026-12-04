@@ -1,18 +1,19 @@
 package com.github.fppt.jedismock.comparisontests.scripting;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.operations.scripting.Script;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 class EvalShaTest {
 
-    @TestTemplate
+    @Test
     public void evalShaWorksLowercase(Jedis jedis) {
         String script =
                 "redis.call('SADD', 'foo', 'bar')\n" +
@@ -23,7 +24,7 @@ class EvalShaTest {
         assertThat(jedis.evalsha(sha, 0)).isEqualTo(evalResult);
     }
 
-    @TestTemplate
+    @Test
     public void evalShaWorksUppercase(Jedis jedis) {
         String script =
                 "redis.call('SADD', 'foo', 'bar')\n" +
@@ -35,14 +36,17 @@ class EvalShaTest {
     }
 
 
-    @TestTemplate
+    @Test
     public void evalShaWithScriptLoadingWorks(Jedis jedis) {
         String script = "return 'Hello, ' .. ARGV[1] .. '!'";
         String sha = jedis.scriptLoad(script);
         assertThat(jedis.evalsha(sha, 0, "world")).isEqualTo("Hello, world!");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "An unknown SHA returns 'NOSCRIPT No matching script.'."
+                    + " The expected reply also says 'Please use EVAL.'.")
     public void evalShaNotFoundExceptionIsCorrect(Jedis jedis) {
         assertThatThrownBy(() -> jedis.evalsha("abc", 0))
                 .isInstanceOf(RuntimeException.class)

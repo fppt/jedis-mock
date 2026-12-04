@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.connection;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 
@@ -21,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * socket because suppressed replies are invisible to a request/response
  * client, and because the interesting property is exactly which bytes arrive.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class ClientReplyTest {
 
     static class RawClient implements AutoCloseable {
@@ -63,7 +62,7 @@ public class ClientReplyTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void offSuppressesRepliesIncludingErrorsUntilOn(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (RawClient client = new RawClient(hostAndPort)) {
             client.send("CLIENT", "REPLY", "OFF");        //+OK suppressed
@@ -76,7 +75,7 @@ public class ClientReplyTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void skipSuppressesExactlyTheNextReply(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (RawClient client = new RawClient(hostAndPort)) {
             client.send("CLIENT", "REPLY", "SKIP");       //+OK suppressed
@@ -87,7 +86,7 @@ public class ClientReplyTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void skipIsANoOpWhileRepliesAreOff(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (RawClient client = new RawClient(hostAndPort)) {
             client.send("CLIENT", "REPLY", "OFF");
@@ -99,7 +98,7 @@ public class ClientReplyTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void subscribeAcknowledgementsBypassSuppression(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (RawClient client = new RawClient(hostAndPort)) {
             client.send("CLIENT", "REPLY", "OFF");        //+OK suppressed

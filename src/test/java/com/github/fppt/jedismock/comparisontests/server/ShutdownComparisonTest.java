@@ -1,10 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.server;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -18,6 +18,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -28,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * would take the shared container with it, so that part lives in the mock-only
  * {@code ShutdownTest}.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class ShutdownComparisonTest {
 
     private static final String BUSY_SCRIPT_MESSAGE =
@@ -61,7 +62,7 @@ public class ShutdownComparisonTest {
         busyClient.close();
     }
 
-    @TestTemplate
+    @Test
     public void unknownOptionIsASyntaxError(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.SHUTDOWN, "foo"))
                 .isInstanceOf(JedisDataException.class)
@@ -71,7 +72,7 @@ public class ShutdownComparisonTest {
                 .hasMessage("ERR syntax error");
     }
 
-    @TestTemplate
+    @Test
     public void saveAndNosaveAreMutuallyExclusive(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.SHUTDOWN, "NOSAVE", "SAVE"))
                 .isInstanceOf(JedisDataException.class)
@@ -81,7 +82,7 @@ public class ShutdownComparisonTest {
                 .hasMessage("ERR syntax error");
     }
 
-    @TestTemplate
+    @Test
     public void abortMustBeAlone(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.SHUTDOWN, "NOSAVE", "ABORT"))
                 .isInstanceOf(JedisDataException.class)
@@ -94,7 +95,7 @@ public class ShutdownComparisonTest {
                 .hasMessage("ERR syntax error");
     }
 
-    @TestTemplate
+    @Test
     public void abortWithNothingToAbort(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.SHUTDOWN, "ABORT"))
                 .isInstanceOf(JedisDataException.class)
@@ -104,7 +105,10 @@ public class ShutdownComparisonTest {
                 .hasMessage("ERR No shutdown in progress.");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The transaction error spells out the command name 'shutdown'."
+                    + " The expected reply says 'Command not allowed inside a transaction'.")
     public void shutdownIsNotAllowedInsideTransaction(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.SHUTDOWN, "NOSAVE"))
@@ -117,7 +121,10 @@ public class ShutdownComparisonTest {
         assertThat(jedis.get("foo")).isNull();
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "SHUTDOWN during a running script replies BUSY Valkey."
+                    + " The expected BUSY reply identifies Redis.")
     public void shutdownThatWouldSaveIsRefusedWhileScriptIsBusy(Jedis jedis) throws Exception {
         Future<Object> result = runBusy(c -> c.eval(SPIN, 0));
 
@@ -139,7 +146,10 @@ public class ShutdownComparisonTest {
         assertThat(jedis.ping()).isEqualTo("PONG");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "SHUTDOWN during a running function replies BUSY Valkey."
+                    + " The expected BUSY reply identifies Redis.")
     public void shutdownThatWouldSaveIsRefusedWhileFunctionIsBusy(Jedis jedis) throws Exception {
         jedis.functionLoad("#!lua name=lib\nredis.register_function('spin', function(KEYS, ARGV) " + SPIN + " end)\n");
         Future<Object> result = runBusy(c -> c.fcall("spin", List.of(), List.of()));

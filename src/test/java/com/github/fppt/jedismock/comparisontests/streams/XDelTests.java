@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.streams;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.StreamEntryID;
 import redis.clients.jedis.exceptions.JedisDataException;
@@ -14,12 +13,12 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class XDelTests {
 
     private static final Map<String, String> HASH = Collections.singletonMap("a", "b");
 
-    @TestTemplate
+    @Test
     void whenTopEntryIsDeleted_ensureTopIdDoesNotDecrease(Jedis jedis) {
         jedis.xadd("s", XAddParams.xAddParams().id("0-1"), HASH);
 
@@ -32,7 +31,7 @@ public class XDelTests {
                 .hasMessage("ERR The ID specified in XADD is equal or smaller than the target stream top item");
     }
 
-    @TestTemplate
+    @Test
     void whenTopEntryIsDeleted_ensureNextEntryIdIsIncremental(Jedis jedis) {
         jedis.xadd("s", XAddParams.xAddParams().id("2-1"), HASH);
 
@@ -43,7 +42,7 @@ public class XDelTests {
         ).isEqualTo(new StreamEntryID(2, 2));
     }
 
-    @TestTemplate
+    @Test
     void whenAllElementsAreRemoved_ensureStreamIsNotAlsoRemoved(Jedis jedis) {
         jedis.xadd("s", XAddParams.xAddParams().id("0-1"), HASH);
         jedis.xadd("s", XAddParams.xAddParams().id("0-2"), HASH);
@@ -63,7 +62,7 @@ public class XDelTests {
         assertThat(jedis.exists("s")).isTrue();
     }
 
-    @TestTemplate
+    @Test
     void stressTest(Jedis jedis) {
         StreamEntryID[] ids = new StreamEntryID[1000];
 

@@ -1,35 +1,34 @@
 package com.github.fppt.jedismock.comparisontests.lists;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class LPushXRPushXTest {
     private final static String lpushxKey = "lpushx_test_key";
     private final static String rpushxKey = "rpushx_test_key";
 
-    @TestTemplate
+    @Test
     public void whenUsingLPushX_EnsureReturnsZeroOnNonList(Jedis jedis) {
         assertThat(jedis.lpushx(lpushxKey, "foo")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingLPushX_EnsurePushesCorrectly(Jedis jedis) {
         jedis.lpush(lpushxKey, "fooo");
         assertThat(jedis.lpushx(lpushxKey, "bar", "foo")).isEqualTo(3);
         assertThat(jedis.lrange(lpushxKey, 0, 1)).containsExactly("foo", "bar");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingRPushX_EnsureReturnsZeroOnNonList(Jedis jedis) {
         assertThat(jedis.lpushx(rpushxKey, "foo")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingRPushX_EnsurePushesCorrectly(Jedis jedis) {
         jedis.rpush(rpushxKey, "fooo");
         assertThat(jedis.rpushx(rpushxKey, "bar", "foo")).isEqualTo(3);

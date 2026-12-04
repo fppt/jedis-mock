@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.pubsub;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
@@ -37,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <li>PUBSUB NUMSUB reports per-channel subscriber counts.</li>
  * </ul>
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class PubSubProtocolTest {
 
     static class RecordingSubscriber extends JedisPubSub {
@@ -96,7 +95,7 @@ public class PubSubProtocolTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void subscribeIsAcknowledgedPerChannelWithRunningCount(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscription subscription = new TestSubscription(hostAndPort, "proto_foo", "proto_bar")) {
             RecordingSubscriber subscriber = subscription.subscriber();
@@ -107,7 +106,7 @@ public class PubSubProtocolTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void duplicateSubscribeIsAcknowledgedPerArgument(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscription subscription = new TestSubscription(hostAndPort, "proto_dup", "proto_dup")) {
             RecordingSubscriber subscriber = subscription.subscriber();
@@ -120,7 +119,7 @@ public class PubSubProtocolTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void subscriptionCountCombinesChannelsAndPatterns(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscription subscription = new TestSubscription(hostAndPort, "proto_mix")) {
             RecordingSubscriber subscriber = subscription.subscriber();
@@ -133,7 +132,7 @@ public class PubSubProtocolTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void unsubscribeFromNonSubscribedChannelIsAcknowledged(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscription subscription = new TestSubscription(hostAndPort, "proto_keep")) {
             RecordingSubscriber subscriber = subscription.subscriber();
@@ -145,7 +144,7 @@ public class PubSubProtocolTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void pingInSubscribeModeGetsArrayReply(Jedis jedis, HostAndPort hostAndPort) {
         //Jedis itself accepts a plain +PONG here, so assert the raw reply
         //shape: in RESP2 subscribe mode PING is answered with the array
@@ -168,7 +167,7 @@ public class PubSubProtocolTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void pubsubNumSubReportsPerChannelCounts(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscription subscription = new TestSubscription(hostAndPort, "proto_counted")) {
             RecordingSubscriber subscriber = subscription.subscriber();
@@ -180,7 +179,7 @@ public class PubSubProtocolTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void subscriptionsAreDroppedOnDisconnect(Jedis jedis, HostAndPort hostAndPort) {
         Jedis client = new Jedis(hostAndPort.getHost(), hostAndPort.getPort(), 2000);
         try {
@@ -197,7 +196,7 @@ public class PubSubProtocolTest {
         Awaitility.await().until(() -> jedis.pubsubNumPat() == 0);
     }
 
-    @TestTemplate
+    @Test
     public void emptyUnsubscribeWithoutSubscriptionsIsAcknowledged(Jedis jedis, HostAndPort hostAndPort) {
         try (Jedis client = new Jedis(hostAndPort.getHost(), hostAndPort.getPort(), 2000)) {
             List<Object> replies = new ArrayList<>();

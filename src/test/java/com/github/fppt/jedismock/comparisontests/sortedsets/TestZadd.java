@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 import redis.clients.jedis.params.ZAddParams;
@@ -15,12 +14,12 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZadd {
 
     private static final String ZSET_KEY = "myzset";
 
-    @TestTemplate
+    @Test
     public void zaddAddsKey(Jedis jedis) {
         double score = 10;
         String value = "myvalue";
@@ -34,7 +33,7 @@ public class TestZadd {
         assertThat(results).containsExactly(value);
     }
 
-    @TestTemplate
+    @Test
     public void zaddAddsKeys(Jedis jedis) {
         Map<String, Double> members = new HashMap<>();
         members.put("myvalue1", 10d);
@@ -49,7 +48,7 @@ public class TestZadd {
         assertThat(results).containsExactly("myvalue1", "myvalue2");
     }
 
-    @TestTemplate
+    @Test
     public void testZaddNonUTF8binary(Jedis jedis) {
         byte[] msg = new byte[]{(byte) 0xbe};
         jedis.zadd("foo".getBytes(), 42, msg);
@@ -57,7 +56,7 @@ public class TestZadd {
         assertThat(newMsg).containsExactlyInAnyOrder(msg);
     }
 
-    @TestTemplate
+    @Test
     public void testBasicZAddAndScoreUpdate(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 10d, "x");
         jedis.zadd(ZSET_KEY, 20d, "y");
@@ -68,7 +67,7 @@ public class TestZadd {
         assertThat(jedis.zrange(ZSET_KEY, 0, -1)).containsExactly("y", "x", "z");
     }
 
-    @TestTemplate
+    @Test
     public void testZAddKeys(Jedis jedis) {
         Map<String, Double> members = new HashMap<>();
         members.put("a", 10d);
@@ -82,7 +81,7 @@ public class TestZadd {
                 new Tuple("c", 30.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZAddXXWithoutKey(Jedis jedis) {
         long result = jedis.zadd(ZSET_KEY, 10, "x", new ZAddParams().xx());
 
@@ -90,7 +89,7 @@ public class TestZadd {
         assertThat(jedis.type(ZSET_KEY)).isEqualTo("none");
     }
 
-    @TestTemplate
+    @Test
     public void testZAddXXToExistKey(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 10, "x");
         long result = jedis.zadd(ZSET_KEY, 20, "y", new ZAddParams().xx());
@@ -99,7 +98,7 @@ public class TestZadd {
         assertThat(jedis.zcard(ZSET_KEY)).isEqualTo(1);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddGetNumberAddedElements(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 10, "x");
         Map<String, Double> members = new HashMap<>();
@@ -111,7 +110,7 @@ public class TestZadd {
         assertThat(result).isEqualTo(2);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddXXUpdateExistingScores(Jedis jedis) {
         Map<String, Double> members1 = new HashMap<>();
         members1.put("x", 10d);
@@ -131,21 +130,21 @@ public class TestZadd {
         assertThat(jedis.zscore(ZSET_KEY, "y")).isEqualTo(21);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddXXandNX(Jedis jedis) {
         assertThatThrownBy(() ->
                 jedis.sendCommand(Protocol.Command.ZADD, ZSET_KEY, "NX", "XX", "10", "x"))
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddLTandGT(Jedis jedis) {
         assertThatThrownBy(() ->
                 jedis.sendCommand(Protocol.Command.ZADD, ZSET_KEY, "LT", "GT", "10", "x"))
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddNXWithNonExistingKey(Jedis jedis) {
         Map<String, Double> members = new HashMap<>();
         members.put("x", 10d);
@@ -157,7 +156,7 @@ public class TestZadd {
         assertThat(jedis.zcard(ZSET_KEY)).isEqualTo(3);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddNXOnlyAddNewElements(Jedis jedis) {
         Map<String, Double> members1 = new HashMap<>();
         members1.put("x", 10d);
@@ -179,7 +178,7 @@ public class TestZadd {
         assertThat(jedis.zscore(ZSET_KEY, "b")).isEqualTo(200);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddIncrLikeIncrBy(Jedis jedis) {
         Map<String, Double> members = new HashMap<>();
         members.put("x", 10d);
@@ -191,12 +190,12 @@ public class TestZadd {
         assertThat(jedis.zscore(ZSET_KEY, "x")).isEqualTo(25);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddIncrToNotExistKey(Jedis jedis) {
         assertThat(jedis.zaddIncr(ZSET_KEY, 15, "x", new ZAddParams())).isEqualTo(15);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddCHGetNumberChangedElements(Jedis jedis) {
         Map<String, Double> members1 = new HashMap<>();
         members1.put("x", 10d);
@@ -217,7 +216,7 @@ public class TestZadd {
         assertThat(jedis.zadd(ZSET_KEY, members3, new ZAddParams().ch())).isEqualTo(2);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddGTXXCH(Jedis jedis) {
         Map<String, Double> members1 = new HashMap<>();
         members1.put("x", 10d);
@@ -238,7 +237,7 @@ public class TestZadd {
         assertThat(jedis.zscore(ZSET_KEY, "z")).isEqualTo(30);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddIncrLTIfScoreNotUpdate(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 28, "x");
 
@@ -246,7 +245,7 @@ public class TestZadd {
         assertThat(jedis.zscore(ZSET_KEY, "x")).isEqualTo(28);
     }
 
-    @TestTemplate
+    @Test
     public void testZAddIncrGTIfScoreNotUpdate(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 28, "x");
 
@@ -254,7 +253,7 @@ public class TestZadd {
         assertThat(jedis.zscore(ZSET_KEY, "x")).isEqualTo(28);
     }
 
-    @TestTemplate
+    @Test
     public void zaddDoesNotClearTtl(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "x");
         jedis.expire(ZSET_KEY, 100L);
@@ -264,7 +263,7 @@ public class TestZadd {
         assertThat(jedis.ttl(ZSET_KEY)).isGreaterThan(0);
     }
 
-    @TestTemplate
+    @Test
     public void zaddIncrDoesNotClearTtl(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "x");
         jedis.expire(ZSET_KEY, 100L);

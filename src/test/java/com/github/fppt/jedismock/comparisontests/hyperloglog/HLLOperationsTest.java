@@ -1,25 +1,24 @@
 package com.github.fppt.jedismock.comparisontests.hyperloglog;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class HLLOperationsTest {
 
-    @TestTemplate
+    @Test
     public void testPfadd(Jedis jedis) {
         jedis.pfadd("my_hll", "a", "b", "c", "e", "d", "f");
         assertThat(jedis.pfcount("my_hll")).isEqualTo(6);
         assertThat(jedis.pfadd("my_hll", "a")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void testPfcount(Jedis jedis) {
         String[] arr = {"a", "b", "c", "e", "d", "f"};
         for (int i = 0; i < 6; ++i) {
@@ -28,7 +27,7 @@ public class HLLOperationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void testPfmerge(Jedis jedis) {
         jedis.pfadd("hll1", "a", "b", "c", "d");
         jedis.pfadd("hll2", "d", "e", "f");
@@ -36,7 +35,7 @@ public class HLLOperationsTest {
         assertThat(jedis.pfcount("hll3")).isEqualTo(6);
     }
 
-    @TestTemplate
+    @Test
     public void testGetOperation(Jedis jedis) {
         jedis.pfadd("foo1", "bar");
         byte[] buf = jedis.get("foo1".getBytes());
@@ -45,7 +44,7 @@ public class HLLOperationsTest {
         assertThat(jedis.pfcount("foo2")).isEqualTo(1);
     }
 
-    @TestTemplate
+    @Test
     public void testGetOperationRepeatable(Jedis jedis) {
         jedis.pfadd("foo1", "bar");
         byte[] buf = jedis.get("foo1".getBytes());
@@ -54,7 +53,7 @@ public class HLLOperationsTest {
         assertThat(buf2).containsExactlyInAnyOrder(buf);
     }
 
-    @TestTemplate
+    @Test
     public void testFailingGetOperation(Jedis jedis) {
         jedis.set("not_a_hll", "bar");
         assertThatThrownBy(() -> jedis.pfadd("not_a_hll", "value"))
@@ -62,14 +61,14 @@ public class HLLOperationsTest {
                 .hasMessageStartingWith("WRONGTYPE");
     }
 
-    @TestTemplate
+    @Test
     public void testGetSet(Jedis jedis) {
         jedis.pfadd("my_hll", "a", "b", "c", "e", "d", "f");
         jedis.set("another".getBytes(), jedis.get("my_hll".getBytes()));
         assertThat(jedis.pfcount("another")).isEqualTo(6);
     }
 
-    @TestTemplate
+    @Test
     public void pfmergeIntoExistingKeyDoesNotClearTtl(Jedis jedis) {
         jedis.pfadd("dest", "a", "b");
         jedis.expire("dest", 100L);

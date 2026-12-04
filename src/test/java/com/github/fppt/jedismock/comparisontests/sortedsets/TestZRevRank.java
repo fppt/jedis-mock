@@ -1,14 +1,13 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZRevRank {
 
     private static final String ZSET_KEY = "myzset";
@@ -22,7 +21,7 @@ public class TestZRevRank {
         jedis.zadd(ZSET_KEY, 4, "xxx");
     }
 
-    @TestTemplate
+    @Test
     public void getFirstRank(Jedis jedis) {
         assertThat(jedis.zrevrank(ZSET_KEY, "aaa")).isEqualTo(4);
     }

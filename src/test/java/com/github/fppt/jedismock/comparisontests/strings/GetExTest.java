@@ -1,8 +1,14 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
+import java.util.List;
+import java.util.stream.Stream;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -12,6 +18,7 @@ import redis.clients.jedis.params.SetParams;
 
 import java.nio.charset.StandardCharsets;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -24,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * string. Nothing but the expiration is touched — the value is never written,
  * and without an option the TTL is left exactly as it was.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class GetExTest {
 
     private static final String INVALID_EXPIRE = "ERR invalid expire time in 'getex' command";
@@ -43,7 +50,7 @@ public class GetExTest {
         return reply == null ? null : new String((byte[]) reply, StandardCharsets.UTF_8);
     }
 
-    @TestTemplate
+    @Test
     public void documentationExample(Jedis jedis) {
         assertThat(jedis.set("mykey", "Hello")).isEqualTo("OK");
         assertThat(jedis.getEx("mykey", GetExParams.getExParams())).isEqualTo("Hello");
@@ -52,21 +59,21 @@ public class GetExTest {
         assertThat(jedis.ttl("mykey")).isEqualTo(60L);
     }
 
-    @TestTemplate
+    @Test
     public void withoutAnOptionTheTtlIsLeftAlone(Jedis jedis) {
         jedis.set("foo", "bar", SetParams.setParams().ex(100));
         assertThat(jedis.getEx("foo", GetExParams.getExParams())).isEqualTo("bar");
         assertThat(jedis.ttl("foo")).isBetween(90L, 100L);
     }
 
-    @TestTemplate
+    @Test
     public void theValueIsNeverModified(Jedis jedis) {
         jedis.set("foo", "bar");
         jedis.getEx("foo", GetExParams.getExParams().ex(100));
         assertThat(jedis.get("foo")).isEqualTo("bar");
     }
 
-    @TestTemplate
+    @Test
     public void missingKeyReturnsNullAndIsNotCreated(Jedis jedis) {
         assertThat(jedis.getEx("nosuchkey", GetExParams.getExParams())).isNull();
         assertThat(jedis.getEx("nosuchkey", GetExParams.getExParams().ex(100))).isNull();
@@ -74,14 +81,14 @@ public class GetExTest {
         assertThat(jedis.exists("nosuchkey")).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void pxSetsAMillisecondTtl(Jedis jedis) {
         jedis.set("foo", "bar");
         assertThat(jedis.getEx("foo", GetExParams.getExParams().px(100_000))).isEqualTo("bar");
         assertThat(jedis.pttl("foo")).isBetween(90_000L, 100_000L);
     }
 
-    @TestTemplate
+    @Test
     public void exAtSetsAnAbsoluteTtl(Jedis jedis) {
         jedis.set("foo", "bar");
         long deadline = System.currentTimeMillis() / 1000 + 100;
@@ -90,7 +97,7 @@ public class GetExTest {
         assertThat(jedis.expireTime("foo")).isEqualTo(deadline);
     }
 
-    @TestTemplate
+    @Test
     public void pxAtSetsAnAbsoluteTtl(Jedis jedis) {
         jedis.set("foo", "bar");
         long deadline = System.currentTimeMillis() + 100_000;
@@ -99,7 +106,7 @@ public class GetExTest {
         assertThat(jedis.pexpireTime("foo")).isEqualTo(deadline);
     }
 
-    @TestTemplate
+    @Test
     public void anExistingTtlIsReplacedRatherThanShortened(Jedis jedis) {
         jedis.set("foo", "bar", SetParams.setParams().ex(10));
         jedis.getEx("foo", GetExParams.getExParams().ex(1000));
@@ -110,14 +117,14 @@ public class GetExTest {
 
     //Equivalent of the commented-out expire.tcl test
     //{GETEX use of PERSIST option should remove TTL}
-    @TestTemplate
+    @Test
     public void persistRemovesTtl(Jedis jedis) {
         jedis.set("foo", "bar", SetParams.setParams().ex(100));
         assertThat(jedis.getEx("foo", GetExParams.getExParams().persist())).isEqualTo("bar");
         assertThat(jedis.ttl("foo")).isEqualTo(-1L);
     }
 
-    @TestTemplate
+    @Test
     public void persistOnAKeyWithoutTtlIsHarmless(Jedis jedis) {
         jedis.set("foo", "bar");
         assertThat(jedis.getEx("foo", GetExParams.getExParams().persist())).isEqualTo("bar");
@@ -125,7 +132,7 @@ public class GetExTest {
         assertThat(jedis.exists("foo")).isTrue();
     }
 
-    @TestTemplate
+    @Test
     public void exAtInThePastDeletesTheKey(Jedis jedis) {
         jedis.set("foo", "bar");
         //The value is still returned, and only then is the key dropped
@@ -133,7 +140,7 @@ public class GetExTest {
         assertThat(jedis.exists("foo")).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void pxAtInThePastDeletesTheKey(Jedis jedis) {
         jedis.set("foo", "bar");
         assertThat(jedis.getEx("foo", GetExParams.getExParams().pxAt(1))).isEqualTo("bar");
@@ -142,7 +149,7 @@ public class GetExTest {
 
     //Equivalent of the commented-out expire.tcl test
     //{GETEX with big integer should report an error}
-    @TestTemplate
+    @Test
     public void withBigIntegerShouldReportAnError(Jedis jedis) {
         jedis.set("foo", "bar");
         assertThatThrownBy(() -> getex(jedis, "foo", "EX", "10000000000000000"))
@@ -153,7 +160,7 @@ public class GetExTest {
 
     //Equivalent of the commented-out expire.tcl test
     //{GETEX with smallest integer should report an error}
-    @TestTemplate
+    @Test
     public void withSmallestIntegerShouldReportAnError(Jedis jedis) {
         jedis.set("foo", "bar");
         assertThatThrownBy(() -> getex(jedis, "foo", "EX", "-9999999999999999"))
@@ -162,24 +169,22 @@ public class GetExTest {
         assertThat(jedis.ttl("foo")).isEqualTo(-1L);
     }
 
-    @TestTemplate
-    public void aNonPositiveExpirationIsRejected(Jedis jedis) {
+    @ParameterizedTest
+    @ComparisonArguments(2)
+    @CsvSource({
+        "EX, 0", "PX, 0", "EXAT, 0", "PXAT, 0",
+        "EX, -1", "PX, -1", "EXAT, -1", "PXAT, -1"
+    })
+    public void aNonPositiveExpirationIsRejected(String option, String value, Jedis jedis) {
         jedis.set("foo", "bar", SetParams.setParams().ex(100));
-        //Zero is out of range for every unit, absolute ones included
-        for (String[] args : new String[][]{
-                {"foo", "EX", "0"}, {"foo", "PX", "0"},
-                {"foo", "EXAT", "0"}, {"foo", "PXAT", "0"},
-                {"foo", "EX", "-1"}, {"foo", "PX", "-1"},
-                {"foo", "EXAT", "-1"}, {"foo", "PXAT", "-1"}}) {
-            assertThatThrownBy(() -> getex(jedis, args))
-                    .as("GETEX %s %s %s", args[0], args[1], args[2])
-                    .isInstanceOf(JedisDataException.class)
-                    .hasMessage(INVALID_EXPIRE);
-        }
+        assertThatThrownBy(() -> getex(jedis, "foo", option, value))
+                .as("GETEX foo %s %s", option, value)
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage(INVALID_EXPIRE);
         assertThat(jedis.ttl("foo")).isBetween(90L, 100L);
     }
 
-    @TestTemplate
+    @Test
     public void secondsAreRejectedOnceTheyOverflowMilliseconds(Jedis jedis) {
         jedis.set("foo", "bar");
         //Both EX and EXAT are multiplied by 1000, so both overflow at LLONG_MAX/1000
@@ -197,7 +202,7 @@ public class GetExTest {
         assertThat(jedis.pexpireTime("foo")).isEqualTo(Long.MAX_VALUE);
     }
 
-    @TestTemplate
+    @Test
     public void aNonNumericExpirationIsRejected(Jedis jedis) {
         jedis.set("foo", "bar");
         assertThatThrownBy(() -> getex(jedis, "foo", "EX", "abc"))
@@ -209,28 +214,32 @@ public class GetExTest {
         assertThat(jedis.ttl("foo")).isEqualTo(-1L);
     }
 
-    @TestTemplate
-    public void unknownIncompleteAndConflictingOptionsAreSyntaxErrors(Jedis jedis) {
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @MethodSource("invalidGetExArguments")
+    public void unknownIncompleteAndConflictingOptionsAreSyntaxErrors(List<String> args, Jedis jedis) {
         jedis.set("foo", "bar");
-        for (String[] args : new String[][]{
-                {"foo", "BADOPT"},
-                {"foo", "XX"},
-                {"foo", "KEEPTTL"},
-                {"foo", "EX"},
-                {"foo", "EX", "100", "100"},
-                {"foo", "EX", "100", "PX", "100"},
-                {"foo", "EX", "100", "PERSIST"},
-                {"foo", "PERSIST", "EX", "100"},
-                {"foo", "EXAT", "1", "PXAT", "1"}}) {
-            assertThatThrownBy(() -> getex(jedis, args))
-                    .as("GETEX %s", String.join(" ", args))
-                    .isInstanceOf(JedisDataException.class)
-                    .hasMessage(SYNTAX_ERROR);
-        }
+        assertThatThrownBy(() -> getex(jedis, args.toArray(String[]::new)))
+                .as("GETEX %s", String.join(" ", args))
+                .isInstanceOf(JedisDataException.class)
+                .hasMessage(SYNTAX_ERROR);
         assertThat(jedis.ttl("foo")).isEqualTo(-1L);
     }
 
-    @TestTemplate
+    static Stream<List<String>> invalidGetExArguments() {
+        return Stream.of(
+                List.of("foo", "BADOPT"),
+                List.of("foo", "XX"),
+                List.of("foo", "KEEPTTL"),
+                List.of("foo", "EX"),
+                List.of("foo", "EX", "100", "100"),
+                List.of("foo", "EX", "100", "PX", "100"),
+                List.of("foo", "EX", "100", "PERSIST"),
+                List.of("foo", "PERSIST", "EX", "100"),
+                List.of("foo", "EXAT", "1", "PXAT", "1"));
+    }
+
+    @Test
     public void aRepeatedOptionKeepsTheLastValue(Jedis jedis) {
         jedis.set("foo", "bar");
         //Only *different* options conflict; the same one twice is accepted
@@ -240,7 +249,7 @@ public class GetExTest {
         assertThat(jedis.ttl("foo")).isEqualTo(-1L);
     }
 
-    @TestTemplate
+    @Test
     public void optionsAreCaseInsensitive(Jedis jedis) {
         jedis.set("foo", "bar");
         getex(jedis, "foo", "ex", "100");
@@ -249,14 +258,14 @@ public class GetExTest {
         assertThat(jedis.ttl("foo")).isEqualTo(-1L);
     }
 
-    @TestTemplate
+    @Test
     public void withoutAKeyItIsAnArityError(Jedis jedis) {
         assertThatThrownBy(() -> getex(jedis))
                 .isInstanceOf(JedisDataException.class)
                 .hasMessage("ERR wrong number of arguments for 'getex' command");
     }
 
-    @TestTemplate
+    @Test
     public void aKeyOfTheWrongTypeIsReported(Jedis jedis) {
         jedis.hset("h", "f", "v");
         assertThatThrownBy(() -> jedis.getEx("h", GetExParams.getExParams()))
@@ -269,7 +278,7 @@ public class GetExTest {
         assertThat(jedis.ttl("h")).isEqualTo(-1L);
     }
 
-    @TestTemplate
+    @Test
     public void theOptionIsParsedBeforeTheKeyIsEvenLookedUp(Jedis jedis) {
         jedis.rpush("l", "a");
         //A syntax error outranks both a missing key and a wrong type
@@ -281,7 +290,10 @@ public class GetExTest {
                 .hasMessage(SYNTAX_ERROR);
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "GETEX missing EX 0 reports an invalid TTL before key lookup."
+                    + " The test expects a null reply for the missing key.")
     public void anOutOfRangeExpirationIsOnlyReportedForAnExistingStringKey(Jedis jedis) {
         jedis.rpush("l", "a");
         //A missing key wins: nil, not an error
@@ -293,7 +305,7 @@ public class GetExTest {
                 .hasMessageStartingWith("WRONGTYPE");
     }
 
-    @TestTemplate
+    @Test
     public void expiredKeysAreTreatedAsMissing(Jedis jedis) {
         jedis.set("foo", "bar", SetParams.setParams().px(1));
         //The poll must not carry an option: an expiring one would reinstate the

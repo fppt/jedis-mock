@@ -1,14 +1,13 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZDiffStore {
 
     private static final String ZSET_KEY_1 = "myzset";
@@ -25,33 +24,33 @@ public class TestZDiffStore {
         jedis.zadd(ZSET_KEY_2, 1, "b");
     }
 
-    @TestTemplate
+    @Test
     public void testZDiffStoreFromSmallSortedSet(Jedis jedis) {
         assertThat(jedis.zdiffStore(ZSET_KEY_3, ZSET_KEY_1, ZSET_KEY_2)).isEqualTo(2);
         assertThat(jedis.zrange(ZSET_KEY_3, 0, -1)).containsExactly("c", "d");
     }
 
-    @TestTemplate
+    @Test
     public void testZDiffStoreFromBigSortedSet(Jedis jedis) {
         assertThat(jedis.zdiffStore(ZSET_KEY_3, ZSET_KEY_2, ZSET_KEY_1)).isEqualTo(0);
         assertThat(jedis.zrange(ZSET_KEY_3, 0, -1)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void testZDiffStoreFromItSelf(Jedis jedis) {
         assertThat(jedis.zdiffStore(ZSET_KEY_3, ZSET_KEY_1, ZSET_KEY_1)).isEqualTo(0);
         assertThat(jedis.exists(ZSET_KEY_3)).isFalse();
         assertThat(jedis.zrange(ZSET_KEY_3, 0, -1)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void testZDiffStoreFromAnotherSet(Jedis jedis) {
         jedis.zadd(ZSET_KEY_3, 10, "bbb");
         assertThat(jedis.zdiffStore(ZSET_KEY_2, ZSET_KEY_1, ZSET_KEY_3)).isEqualTo(4);
         assertThat(jedis.zrange(ZSET_KEY_2, 0, -1)).containsExactly("a", "b", "c", "d");
     }
 
-    @TestTemplate
+    @Test
     public void testZDiffStoreFromMultiplySets(Jedis jedis) {
         jedis.zadd("aaa", 10, "a");
         jedis.zadd("bbb", 10, "b");
@@ -61,7 +60,7 @@ public class TestZDiffStore {
         assertThat(jedis.zrange(ZSET_KEY_3, 0, -1)).containsExactly("c");
     }
 
-    @TestTemplate
+    @Test
     public void zdiffStoreClearsTtlOnDestination(Jedis jedis) {
         jedis.zadd(ZSET_KEY_3, 10, "old");
         jedis.expire(ZSET_KEY_3, 100L);
@@ -71,7 +70,7 @@ public class TestZDiffStore {
         assertThat(jedis.ttl(ZSET_KEY_3)).isEqualTo(-1);
     }
 
-    @TestTemplate
+    @Test
     public void zdiffStoreIntoOneOfTheSources(Jedis jedis) {
         assertThat(jedis.zdiffStore(ZSET_KEY_1, ZSET_KEY_1, ZSET_KEY_2)).isEqualTo(2);
 

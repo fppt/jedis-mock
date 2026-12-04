@@ -1,20 +1,19 @@
 package com.github.fppt.jedismock.comparisontests.keys;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class CopyTests {
     private final String srcKey = "first";
     private final String dstKey = "second";
     private final int dstDb = 11;
     private final String val = "abracadabra";
 
-    @TestTemplate
+    @Test
     public void successfulCopySameDb(Jedis jedis) {
         jedis.setex(srcKey, 100, val);
         assertThat(jedis.copy(srcKey, dstKey, false)).isTrue();
@@ -23,7 +22,7 @@ public class CopyTests {
         assertThat(jedis.pexpireTime(dstKey)).isEqualTo(expireTime);
     }
 
-    @TestTemplate
+    @Test
     public void successfulCopyDifferentDb(Jedis jedis) {
         jedis.setex(srcKey, 100, val);
         assertThat(jedis.copy(srcKey, dstKey, dstDb, false)).isTrue();
@@ -33,12 +32,12 @@ public class CopyTests {
         assertThat(jedis.pexpireTime(dstKey)).isEqualTo(expireTime);
     }
 
-    @TestTemplate
+    @Test
     public void copyOfNonExistent(Jedis jedis) {
         assertThat(jedis.copy("nonexistent", dstKey, dstDb, false)).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void unsuccessfulCopy(Jedis jedis) {
         jedis.set(srcKey, val);
         jedis.set(dstKey, "oldValue");
@@ -46,7 +45,7 @@ public class CopyTests {
         assertThat(jedis.get(dstKey)).isEqualTo("oldValue");
     }
 
-    @TestTemplate
+    @Test
     public void copyWithReplace(Jedis jedis) {
         jedis.set(srcKey, val);
         jedis.set(dstKey, "oldValue");
@@ -54,7 +53,7 @@ public class CopyTests {
         assertThat(jedis.get(dstKey)).isEqualTo(val);
     }
 
-    @TestTemplate
+    @Test
     public void copyDoesNotCreateAnExpireIfItDoesNotExist(Jedis jedis) {
         jedis.set("mykey", "foobar");
         assertThat(jedis.ttl("mykey")).isEqualTo(-1);

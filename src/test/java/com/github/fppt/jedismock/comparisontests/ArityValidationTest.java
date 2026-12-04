@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests;
 
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 import redis.clients.jedis.exceptions.JedisDataException;
@@ -12,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Argument-count validation for commands whose declared arity used to be
  * looser than real Redis.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class ArityValidationTest {
 
     private static void assertArityError(Jedis jedis, Protocol.Command command, String... args) {
@@ -22,36 +21,36 @@ public class ArityValidationTest {
                         command.name().toLowerCase()));
     }
 
-    @TestTemplate
+    @Test
     public void saddRequiresAtLeastOneMember(Jedis jedis) {
         assertArityError(jedis, Protocol.Command.SADD, "set");
     }
 
-    @TestTemplate
+    @Test
     public void incrByRequiresExactlyTwoArguments(Jedis jedis) {
         assertArityError(jedis, Protocol.Command.INCRBY, "key");
         assertArityError(jedis, Protocol.Command.INCRBY, "key", "1", "extra");
     }
 
-    @TestTemplate
+    @Test
     public void decrByRequiresExactlyTwoArguments(Jedis jedis) {
         assertArityError(jedis, Protocol.Command.DECRBY, "key");
         assertArityError(jedis, Protocol.Command.DECRBY, "key", "1", "extra");
     }
 
-    @TestTemplate
+    @Test
     public void incrByFloatRequiresExactlyTwoArguments(Jedis jedis) {
         assertArityError(jedis, Protocol.Command.INCRBYFLOAT, "key");
         assertArityError(jedis, Protocol.Command.INCRBYFLOAT, "key", "1.5", "extra");
     }
 
-    @TestTemplate
+    @Test
     public void setExRequiresExactlyThreeArguments(Jedis jedis) {
         assertArityError(jedis, Protocol.Command.SETEX, "key", "10");
         assertArityError(jedis, Protocol.Command.SETEX, "key", "10", "value", "extra");
     }
 
-    @TestTemplate
+    @Test
     public void pSetExRequiresExactlyThreeArguments(Jedis jedis) {
         assertArityError(jedis, Protocol.Command.PSETEX, "key", "10000");
         assertArityError(jedis, Protocol.Command.PSETEX, "key", "10000", "value", "extra");

@@ -4,6 +4,8 @@ import com.github.fppt.jedismock.RedisServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -77,22 +79,20 @@ class ScriptSandboxTest {
                 .hasMessageContaining("Attempt to modify a readonly table");
     }
 
-    @Test
-    void basicTypeMetatablesAreNotMutable() {
-        String[] scripts = {
-                "getmetatable(nil).__index = function() return 1 end",
-                "getmetatable('').__index = function() return 1 end",
-                "getmetatable(123.222).__index = function() return 1 end",
-                "getmetatable(true).__index = function() return 1 end",
-                "getmetatable(function() return 1 end).__index = function() return 1 end",
-        };
-        for (String script : scripts) {
-            assertThatThrownBy(() -> jedis.eval(script, 0))
-                    .as("script: %s", script)
-                    .satisfiesAnyOf(
-                            e -> assertThat(e).hasMessageContaining("attempt to index a nil value"),
-                            e -> assertThat(e).hasMessageContaining("Attempt to modify a readonly table"));
-        }
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "getmetatable(nil).__index = function() return 1 end",
+        "getmetatable('').__index = function() return 1 end",
+        "getmetatable(123.222).__index = function() return 1 end",
+        "getmetatable(true).__index = function() return 1 end",
+        "getmetatable(function() return 1 end).__index = function() return 1 end"
+    })
+    void basicTypeMetatablesAreNotMutable(String script) {
+        assertThatThrownBy(() -> jedis.eval(script, 0))
+                .as("script: %s", script)
+                .satisfiesAnyOf(
+                        e -> assertThat(e).hasMessageContaining("attempt to index a nil value"),
+                        e -> assertThat(e).hasMessageContaining("Attempt to modify a readonly table"));
     }
 
     @Test
@@ -102,13 +102,12 @@ class ScriptSandboxTest {
         assertThat(jedis.eval("return getmetatable({}) == nil", 0)).isEqualTo(1L);
     }
 
-    @Test
-    void dangerousGlobalsAreRemoved() {
-        for (String name : new String[]{"loadfile", "dofile", "print", "setfenv", "getfenv", "newproxy"}) {
-            assertThatThrownBy(() -> jedis.eval(name + "('x')", 0))
-                    .as("global: %s", name)
-                    .hasMessageContaining("nonexistent global variable '" + name + "'");
-        }
+    @ParameterizedTest
+    @ValueSource(strings = {"loadfile", "dofile", "print", "setfenv", "getfenv", "newproxy"})
+    void dangerousGlobalsAreRemoved(String name) {
+        assertThatThrownBy(() -> jedis.eval(name + "('x')", 0))
+                .as("global: %s", name)
+                .hasMessageContaining("nonexistent global variable '" + name + "'");
     }
 
     @Test

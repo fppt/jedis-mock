@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.scripting;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -13,178 +12,178 @@ import static java.util.Arrays.asList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 class CJsonTest {
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeJustBooleanTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode(true)"))
                 .isEqualTo(Boolean.TRUE.toString());
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeJustIntegerTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode(100)"))
                 .isEqualTo("100");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeJustDoubleTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode(100.01)"))
                 .isEqualTo("100.01");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeJustStringTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode('str')"))
                 .isEqualTo("\"str\"");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeJustNilTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode(nil)"))
                 .isEqualTo("null");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeJsonBooleanTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode({['foo'] = true})"))
                 .isEqualTo("{\"foo\":true}");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeJsonIntegerTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode({['foo'] = 100})"))
                 .isEqualTo("{\"foo\":100}");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeJsonDoubleTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode({['foo'] = 100.01})"))
                 .isEqualTo("{\"foo\":100.01}");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeNestedJsonTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode({['foo'] = {['bar'] = 'baz'}})"))
                 .isEqualTo("{\"foo\":{\"bar\":\"baz\"}}");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeNestedJsonArrayTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode({['foo'] = {'bar', 'baz'}})"))
                 .isEqualTo("{\"foo\":[\"bar\",\"baz\"]}");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeJsonArrayTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode({{['foo'] = 'bar'}})"))
                 .isEqualTo("[{\"foo\":\"bar\"}]");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeJsonNullTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode({['foo'] = nil})"))
                 .isEqualTo("{}");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeEmptyTableTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode({})"))
                 .isEqualTo("{}");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeJustBooleanTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('true')"))
                 .isEqualTo(1L);
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeJustIntegerTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('100')"))
                 .isEqualTo(100L);
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeJustDoubleTest(Jedis jedis) {
         assertThat(jedis.eval("return tostring(cjson.decode('100.01'))"))
                 .isEqualTo("100.01");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeJustQuotedStringTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('\"str\"')"))
                 .isEqualTo("str");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeJustNullTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('null')"))
                 .isNull();
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeJsonBooleanTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('{\"foo\":true}')['foo']"))
                 .isEqualTo(1L);
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeJsonNullTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('{\"foo\":null}')['foo']"))
                 .isNull();
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeJsonArrayTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('[{\"foo\":[{\"bar\":\"baz\"}]}]')[1]['foo'][1]['bar']"))
                 .isEqualTo("baz");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeNestedJsonTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('{\"foo\":{\"bar\":\"baz\"}}')['foo']['bar']"))
                 .isEqualTo("baz");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeJsonArray(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('[{\"foo\":\"bar\"}]')[1]['foo']"))
                 .isEqualTo("bar");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeNilTest(Jedis jedis) {
         assertThatThrownBy(() -> jedis.eval("return cjson.decode(nil)"))
                 .isInstanceOf(JedisDataException.class);
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeJustStringTest(Jedis jedis) {
         assertThatThrownBy(() -> jedis.eval("return cjson.decode('invalid')"))
                 .isInstanceOf(JedisDataException.class);
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeInvalidJsonTest(Jedis jedis) {
         assertThatThrownBy(() -> jedis.eval("return cjson.decode('{\"foo\":\"bar\"')"))
                 .isInstanceOf(JedisDataException.class);
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeEmptyTableTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('{}')"))
                 .isEqualTo(Collections.emptyList());
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeEmptyArrayTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('[]')"))
                 .isEqualTo(Collections.emptyList());
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeNumeric(Jedis jedis) {
         String script = "return table.concat(\n"
                 + "cjson.decode(\n"
@@ -192,7 +191,7 @@ class CJsonTest {
         assertThat(jedis.eval(script)).isEqualTo("0 -5000 -1 1023.2 0");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonSmokeMapTest(Jedis jedis) {
         String string = "local some_map = {\n"
                 + "    s1 = \"Some string\",\n"
@@ -209,7 +208,7 @@ class CJsonTest {
         assertThat(jedis.eval(string)).isEqualTo(1L);
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeInvalidKeyBooleanTest(Jedis jedis) {
         String script = "local invalid_map = {}\n"
                 + "invalid_map[false] = 'false'\n"
@@ -218,7 +217,7 @@ class CJsonTest {
         assertThat(jedis.eval(script)).isEqualTo(1L);
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeInvalidKeyTableTest(Jedis jedis) {
         String script = "local invalid_map = {}\n"
                 + "invalid_map[{}] = 'table'\n"
@@ -227,19 +226,19 @@ class CJsonTest {
         assertThat(jedis.eval(script)).isEqualTo(1L);
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonEncodeDocsExampleTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode({ ['foo'] = 'bar' })"))
                 .isEqualTo("{\"foo\":\"bar\"}");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonDecodeDocsExampleTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.decode('{\"foo\":\"bar\"}')['foo']"))
                 .isEqualTo("bar");
     }
 
-    @TestTemplate
+    @Test
     void evalCjsonIsReadOnlyTable(Jedis jedis) {
         assertThatThrownBy(() -> jedis.eval("cjson.encode = function() return 1 end"))
                 .isInstanceOf(JedisDataException.class)
@@ -247,14 +246,14 @@ class CJsonTest {
     }
 
     // unsupported cjson features
-    @TestTemplate
+    @Test
     @Disabled("luaj doesn't pass nil values in org.luaj.vm2.LuaTable: current mock result = {\"1\":1,\"3\":3}")
     void evalCjsonEncodeJustArrayTest(Jedis jedis) {
         assertThat(jedis.eval("return cjson.encode({1, nil, 3})"))
                 .isEqualTo("[1,null,3]");
     }
 
-    @TestTemplate
+    @Test
     @Disabled("LuaJ doesn't pass nil values in org.luaj.vm2.LuaTable."
             + " current mock result = {\"1\":1,\"2\":\"str\",\"3\":true,\"5\":[1,2],\"6\":{\"foo\":\"bar\"}}")
     void evalCjsonEncodeArrayWithMixedTypesTest(Jedis jedis) {
@@ -262,7 +261,7 @@ class CJsonTest {
                 .isEqualTo("[1,\"str\",true,null,[1,2],{\"foo\":\"bar\"}]");
     }
 
-    @TestTemplate
+    @Test
     @Disabled("Lua treats nil values in array as end of array. Current mock result = [1]")
     void evalCjsonDecodeJsonArrayWithNilTest(Jedis jedis) {
         String script = "local decoded = cjson.decode('{\"foo\":[1, null, 3]}')\n"
@@ -271,7 +270,7 @@ class CJsonTest {
                 .isEqualTo(asList(1L, null, 3L));
     }
 
-    @TestTemplate
+    @Test
     @Disabled("JedisMock doesn't convert scientific notation numbers to decimal. Current mock result = 3.0E-4")
     void evalCjsonDecodeScientificNotationNumber(Jedis jedis) {
         String script = "return table.concat(cjson.decode('[3.0e-4]'), ' ')";

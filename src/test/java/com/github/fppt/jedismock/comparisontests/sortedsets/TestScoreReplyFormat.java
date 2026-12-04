@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 
@@ -19,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * between e.g. {@code 0} and {@code -0}, {@code inf} and {@code Infinity}, or {@code 1e-7} and {@code 1.0E-7}.
  * These tests read the raw replies instead.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestScoreReplyFormat {
 
     private static final String ZSET_KEY = "scores";
@@ -77,14 +76,14 @@ public class TestScoreReplyFormat {
         return result;
     }
 
-    @TestTemplate
+    @Test
     public void zrangeWithScores(Jedis jedis) {
         addAll(jedis);
         assertThat(strings(jedis.sendCommand(Protocol.Command.ZRANGE, ZSET_KEY, "0", "-1", "WITHSCORES")))
                 .containsExactlyElementsOf(membersWithScoresAscending());
     }
 
-    @TestTemplate
+    @Test
     public void zmscore(Jedis jedis) {
         addAll(jedis);
         List<String> args = new ArrayList<>();
@@ -94,7 +93,7 @@ public class TestScoreReplyFormat {
                 .containsExactlyElementsOf(SCORES.stream().map(Score::reply).toList());
     }
 
-    @TestTemplate
+    @Test
     public void zrankWithScore(Jedis jedis) {
         addAll(jedis);
         for (Score score : SCORES) {
@@ -105,14 +104,14 @@ public class TestScoreReplyFormat {
         }
     }
 
-    @TestTemplate
+    @Test
     public void zpopmin(Jedis jedis) {
         addAll(jedis);
         assertThat(strings(jedis.sendCommand(Protocol.Command.ZPOPMIN, ZSET_KEY, String.valueOf(SCORES.size()))))
                 .containsExactlyElementsOf(membersWithScoresAscending());
     }
 
-    @TestTemplate
+    @Test
     public void zunionWithScores(Jedis jedis) {
         addAll(jedis);
         assertThat(strings(jedis.sendCommand(Protocol.Command.ZUNION, "1", ZSET_KEY, "WITHSCORES")))

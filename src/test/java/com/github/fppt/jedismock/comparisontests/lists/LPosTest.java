@@ -1,10 +1,9 @@
 package com.github.fppt.jedismock.comparisontests.lists;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -13,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import static redis.clients.jedis.params.LPosParams.lPosParams;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class LPosTest {
 
     private static final String key = "lpos_key";
@@ -23,7 +22,7 @@ public class LPosTest {
         jedis.rpush(key, "a", "b", "c", "1", "2", "3", "c", "c");
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Check for basic usage")
     public void whenUsingLPos_EnsureReturnsLeftmostEntry(Jedis jedis) {
         assertThat(jedis.lpos(key, "c")).isEqualTo(2);
@@ -32,7 +31,7 @@ public class LPosTest {
         assertThat(jedis.lpos(key, "d")).isNull();
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Check for rank param")
     public void whenUsingLPos_EnsureRankWorksCorrectly(Jedis jedis) {
         assertThat(jedis.lpos(key, "c", lPosParams().rank(1))).isEqualTo(2);
@@ -46,7 +45,7 @@ public class LPosTest {
                 .isInstanceOf(JedisDataException.class);
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Check for count param")
     public void whenUsingLPos_EnsureCountWorksCorrectly(Jedis jedis) {
         assertThat(jedis.lpos(key, "c", lPosParams(), 1)).containsExactly(2L);
@@ -55,7 +54,7 @@ public class LPosTest {
         assertThat(jedis.lpos(key, "c", lPosParams(), 0)).containsExactly(2L, 6L, 7L);
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Check for maxlen param")
     public void whenUsingLPos_EnsureMaxlenWorksCorrectly(Jedis jedis) {
         assertThat(jedis.lpos(key, "1", lPosParams().maxlen(3))).isNull();
@@ -63,7 +62,7 @@ public class LPosTest {
         assertThat(jedis.lpos(key, "1", lPosParams().maxlen(0))).isEqualTo(3L);
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Check for count and rank params combined")
     public void whenUsingLPos_EnsureCountAndRankWorkCorrectly(Jedis jedis) {
         assertThat(jedis.lpos(key, "c", lPosParams().rank(2), 2)).containsExactly(6L, 7L);
@@ -71,7 +70,7 @@ public class LPosTest {
         assertThat(jedis.lpos(key, "c", lPosParams().rank(-1), 0)).containsExactly(7L, 6L, 2L);
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Check for rank and maxlen params cobined")
     public void whenUsingLPos_EnsureRankAndMaxlenWorkCorrectly(Jedis jedis) {
         assertThat(jedis.lpos(key, "c", lPosParams().rank(1).maxlen(3))).isEqualTo(2L);
@@ -81,7 +80,7 @@ public class LPosTest {
         assertThat(jedis.lpos(key, "3", lPosParams().rank(-1).maxlen(3))).isEqualTo(5L);
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Check for all params combined")
     public void whenUsingLPos_EnsureAllParamsWorkCorrectly(Jedis jedis) {
         assertThat(jedis.lpos(key, "c", lPosParams().rank(1).maxlen(5), 2)).containsExactly(2L);

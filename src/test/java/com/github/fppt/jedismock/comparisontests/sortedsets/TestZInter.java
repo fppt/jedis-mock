@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ZParams;
 import redis.clients.jedis.resps.Tuple;
@@ -11,25 +10,25 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZInter {
 
     private static final String ZSET_KEY_1 = "myzset";
     private static final String ZSET_KEY_2 = "ztmp";
 
-    @TestTemplate
+    @Test
     public void testZInterNotExistKeyToNotExistDest(Jedis jedis) {
         assertThat(jedis.zinter(new ZParams(), ZSET_KEY_1)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void testZInterWithEmptySet(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
         assertThat(jedis.zinterWithScores(new ZParams(), ZSET_KEY_1, ZSET_KEY_2)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void testZInterBaseInter(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "1");
         jedis.zadd(ZSET_KEY_1, 2, "2");
@@ -41,7 +40,7 @@ public class TestZInter {
         assertThat(results).containsExactly(new Tuple("1", 2.0), new Tuple("3", 6.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZInterWithWeights(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
@@ -53,7 +52,7 @@ public class TestZInter {
         assertThat(results).containsExactly(new Tuple("b", 7.0), new Tuple("c", 12.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZInterWithAggregateMin(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
@@ -66,7 +65,7 @@ public class TestZInter {
         assertThat(results).containsExactly(new Tuple("b", 1.0), new Tuple("c", 2.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZInterWithAggregateMax(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
@@ -79,7 +78,7 @@ public class TestZInter {
         assertThat(results).containsExactly(new Tuple("b", 2.0), new Tuple("c", 3.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZInterWithScoresFractionalScores(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1.5, "a");
         jedis.zadd(ZSET_KEY_2, 0.25, "a");

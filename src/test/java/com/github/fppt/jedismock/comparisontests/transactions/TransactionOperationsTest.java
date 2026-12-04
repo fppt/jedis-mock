@@ -1,8 +1,13 @@
 package com.github.fppt.jedismock.comparisontests.transactions;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
+import java.util.stream.Stream;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import redis.clients.jedis.CommandArguments;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -13,13 +18,15 @@ import redis.clients.jedis.util.SafeEncoder;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TransactionOperationsTest {
 
-    @TestTemplate
+    @Test
     public void whenTransactionWithMultiplePushesIsExecuted_EnsureResultsAreSaved(Jedis jedis) {
         String key = "my-list";
         assertThat(jedis.llen(key)).isEqualTo(0);
@@ -33,7 +40,7 @@ public class TransactionOperationsTest {
         assertThat(jedis.llen(key)).isEqualTo(3);
     }
 
-    @TestTemplate
+    @Test
     public void queuedOperationShouldReplyQueued(Jedis jedis) {
         assertThat((byte[]) jedis.sendCommand(Protocol.Command.MULTI)).asString().isEqualTo("OK");
         assertThat((byte[]) jedis.sendCommand(Protocol.Command.SET, "a".getBytes(), "b".getBytes()))
@@ -41,7 +48,10 @@ public class TransactionOperationsTest {
         assertThat((byte[]) jedis.sendCommand(Protocol.Command.DISCARD)).asString().isEqualTo("OK");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "Nested MULTI returns a generic transaction error and makes EXEC abort."
+                    + " The test expects the specific Redis nesting error and successful EXEC.")
     public void multiIsNotAllowedInMulti(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.MULTI)).isInstanceOf(
@@ -50,7 +60,10 @@ public class TransactionOperationsTest {
         jedis.sendCommand(Protocol.Command.EXEC);
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "WATCH inside MULTI returns a generic transaction error and makes EXEC abort."
+                    + " The test expects the specific Redis WATCH error and successful EXEC.")
     public void watchIsNotAllowedInMulti(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.WATCH, "foo")).isInstanceOf(
@@ -59,7 +72,7 @@ public class TransactionOperationsTest {
         jedis.sendCommand(Protocol.Command.EXEC);
     }
 
-    @TestTemplate
+    @Test
     public void flushAllIsTransactional(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThat((byte[]) jedis.sendCommand(Protocol.Command.FLUSHALL))
@@ -67,14 +80,14 @@ public class TransactionOperationsTest {
         assertThat((ArrayList<?>) jedis.sendCommand(Protocol.Command.EXEC)).hasSize(1);
     }
 
-    @TestTemplate
+    @Test
     public void execWithoutMulti(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.EXEC)).isInstanceOf(
                 JedisDataException.class
         ).hasMessage("ERR EXEC without MULTI");
     }
 
-    @TestTemplate
+    @Test
     public void discardTransactionOnError(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         jedis.sendCommand(Protocol.Command.SET, "foo", "bar");
@@ -88,7 +101,7 @@ public class TransactionOperationsTest {
         assertThat((ArrayList<?>) jedis.sendCommand(Protocol.Command.EXEC)).hasSize(0);
     }
 
-    @TestTemplate
+    @Test
     public void whenDiscardIsExecuted_EnsureResultsAreDiscarded(Jedis jedis) {
         String key = "my-list";
         assertThat(jedis.llen(key)).isEqualTo(0L);
@@ -102,7 +115,7 @@ public class TransactionOperationsTest {
         assertThat(jedis.llen(key)).isEqualTo(1);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingTransactionAndTryingToAccessJedis_Throw(Jedis jedis) {
         //Do Something random with Jedis
         assertThat(jedis.get("oobity-oobity-boo")).isNull();
@@ -114,28 +127,30 @@ public class TransactionOperationsTest {
                 .hasMessage("Cannot use Jedis when in Multi. Please use Transaction or reset jedis state.");
     }
 
-    @TestTemplate
-    public void commandWithInvalidArgArityIsRejected(Jedis jedis) {
-        assertThat(
-                List.of(
-                        new CommandArguments(Protocol.Command.GET),
-                        new CommandArguments(Protocol.Command.GET).addObjects("foo", "bar"),
-                        new CommandArguments(Protocol.Command.SET),
-                        new CommandArguments(Protocol.Command.SET).add("foo"),
-                        new CommandArguments(Protocol.Command.HSETEX).add("hash key")
-                )
-        ).allSatisfy(args -> {
-            try (Transaction transaction = jedis.multi()) {
-                transaction.sendCommand(args);
-                assertThatThrownBy(transaction::exec)
-                        .isInstanceOf(JedisDataException.class)
-                        .hasMessage("EXECABORT Transaction discarded because of previous errors.")
-                        .hasSuppressedException(new JedisDataException(String.format("ERR wrong number of arguments for '%s' command", args.getCommand().toString().toLowerCase())));
-            }
-        });
+    @ParameterizedTest
+    @ComparisonArguments(2)
+    @MethodSource("invalidTransactionArguments")
+    public void commandWithInvalidArgArityIsRejected(Protocol.Command command, List<String> args, Jedis jedis) {
+        try (Transaction transaction = jedis.multi()) {
+            transaction.sendCommand(new CommandArguments(command).addObjects(args.toArray()));
+            String arityError = "ERR wrong number of arguments for '%s' command".formatted(command.name().toLowerCase());
+            assertThatThrownBy(transaction::exec)
+                    .isInstanceOf(JedisDataException.class)
+                    .hasMessage("EXECABORT Transaction discarded because of previous errors.")
+                    .hasSuppressedException(new JedisDataException(arityError));
+        }
     }
 
-    @TestTemplate
+    static Stream<Arguments> invalidTransactionArguments() {
+        return Stream.of(
+                arguments(Protocol.Command.GET, List.of()),
+                arguments(Protocol.Command.GET, List.of("foo", "bar")),
+                arguments(Protocol.Command.SET, List.of()),
+                arguments(Protocol.Command.SET, List.of("foo")),
+                arguments(Protocol.Command.HSETEX, List.of("hash key")));
+    }
+
+    @Test
     public void multiWithWrongArityInsideTransactionDirtiesIt(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.MULTI, "extra"))
@@ -148,7 +163,7 @@ public class TransactionOperationsTest {
         assertThat(jedis.get("foo")).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void execWithWrongArityDiscardsTransactionNamingTheCause(Jedis jedis) {
         jedis.sendCommand(Protocol.Command.MULTI);
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.EXEC, "extra"))

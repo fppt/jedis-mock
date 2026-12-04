@@ -1,8 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.connection;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -13,13 +13,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class HelloTest {
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "HELLO returns server=valkey. The expected RESP handshake identifies the server as redis.")
     public void helloReturnsTheServerHandshakeMap(Jedis jedis) {
         Map<String, Object> hello = hello(jedis, "2");
 
@@ -35,12 +38,12 @@ public class HelloTest {
         assertThat((Long) hello.get("id")).isPositive();
     }
 
-    @TestTemplate
+    @Test
     public void helloWithoutArgumentsKeepsResp2(Jedis jedis) {
         assertThat(hello(jedis)).containsEntry("proto", 2L);
     }
 
-    @TestTemplate
+    @Test
     public void helloAssignsADistinctIdPerConnection(Jedis jedis, HostAndPort hostAndPort) {
         long id = (Long) hello(jedis, "2").get("id");
         try (Jedis other = new Jedis(hostAndPort)) {
@@ -48,7 +51,7 @@ public class HelloTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void helloSetsTheConnectionName(Jedis jedis) {
         try {
             assertThat(hello(jedis, "2", "SETNAME", "hello-name")).containsEntry("proto", 2L);
@@ -58,7 +61,7 @@ public class HelloTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void helloDoesNotSetTheConnectionNameWhenALaterOptionIsInvalid(Jedis jedis) {
         try {
             assertThatThrownBy(() -> hello(jedis, "2", "SETNAME", "hello-name", "BAD"))
@@ -70,12 +73,12 @@ public class HelloTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void helloAcceptsInlineAuthForTheNopassDefaultUser(Jedis jedis) {
         assertThat(hello(jedis, "2", "AUTH", "default", "whatever")).containsEntry("proto", 2L);
     }
 
-    @TestTemplate
+    @Test
     public void helloRejectsAnUnsupportedProtocolVersion(Jedis jedis) {
         assertThatThrownBy(() -> hello(jedis, "4"))
                 .isInstanceOf(JedisDataException.class)
@@ -91,7 +94,7 @@ public class HelloTest {
                 .hasMessage("NOPROTO unsupported protocol version");
     }
 
-    @TestTemplate
+    @Test
     public void helloRejectsANonIntegerProtocolVersion(Jedis jedis) {
         assertThatThrownBy(() -> hello(jedis, "abc"))
                 .isInstanceOf(JedisDataException.class)
@@ -107,14 +110,14 @@ public class HelloTest {
                 .hasMessage("ERR Protocol version is not an integer or out of range");
     }
 
-    @TestTemplate
+    @Test
     public void helloRejectsAnUnknownOption(Jedis jedis) {
         assertThatThrownBy(() -> hello(jedis, "2", "FOO"))
                 .isInstanceOf(JedisDataException.class)
                 .hasMessage("ERR Syntax error in HELLO option 'FOO'");
     }
 
-    @TestTemplate
+    @Test
     public void helloRejectsAnIncompleteOption(Jedis jedis) {
         assertThatThrownBy(() -> hello(jedis, "2", "AUTH"))
                 .isInstanceOf(JedisDataException.class)

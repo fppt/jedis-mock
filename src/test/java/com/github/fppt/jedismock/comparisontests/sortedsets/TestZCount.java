@@ -1,25 +1,24 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZCount {
 
     private static final String ZSET_KEY = "myzset";
 
-    @TestTemplate
+    @Test
     public void whenUsingZCount_EnsureItReturnsZeroForNonDefinedKey(Jedis jedis) {
         assertThat(jedis.zcount(ZSET_KEY, "-inf", "+inf")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZCount_EnsureItReturnsEverythingWithPlusMinusInfinity(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "one");
         jedis.zadd(ZSET_KEY, 1, "two");
@@ -27,7 +26,7 @@ public class TestZCount {
         assertThat(jedis.zcount(ZSET_KEY, "-inf", "+inf")).isEqualTo(3);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItReturnsValueWhenIntervalSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -40,7 +39,7 @@ public class TestZCount {
 
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItDoesNotReturnValueWhenExclusiveIntervalSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -53,7 +52,7 @@ public class TestZCount {
         assertThat(jedis.zcount(ZSET_KEY, "(2", "+inf")).isEqualTo(1);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItReturnsValuesAccordingToSpecifiedInterval(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -73,7 +72,7 @@ public class TestZCount {
     }
 
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItReturnsValuesAccordingToSpecifiedIntervalWithNegative(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, -2, "minustwo");
@@ -86,7 +85,7 @@ public class TestZCount {
         assertThat(jedis.zcount(ZSET_KEY, -1, 1)).isEqualTo(3);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItThrowsExceptionsWhenStartAndEndHaveWrongFormat(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -102,7 +101,7 @@ public class TestZCount {
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     public void sameValuesDeduplication(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "one");
         jedis.zadd(ZSET_KEY, 2, "one");

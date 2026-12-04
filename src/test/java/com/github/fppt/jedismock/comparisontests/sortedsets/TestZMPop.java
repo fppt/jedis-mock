@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.resps.Tuple;
 import redis.clients.jedis.util.KeyValue;
@@ -17,17 +16,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static redis.clients.jedis.args.SortedSetOption.MAX;
 import static redis.clients.jedis.args.SortedSetOption.MIN;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZMPop {
 
     private static final String ZSET_KEY = "myzset";
 
-    @TestTemplate
+    @Test
     public void testZMPopKeyNotExist(Jedis jedis) {
         assertThat(jedis.zmpop(MIN, "aaa")).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void testZMPopFromOneKey(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "one");
         jedis.zadd(ZSET_KEY, 2, "two");
@@ -39,7 +38,7 @@ public class TestZMPop {
         assertThat(jedis.zrangeWithScores(ZSET_KEY, 0, -1)).isEqualTo(tupleList);
     }
 
-    @TestTemplate
+    @Test
     public void testZMPopCount(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 2, "two");
         jedis.zadd(ZSET_KEY, 3, "three");
@@ -49,7 +48,7 @@ public class TestZMPop {
         assertThat(jedis.zmpop(MAX, 10, ZSET_KEY)).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testZMPopKeyNegativeCount(Jedis jedis) {
         assertThatThrownBy(() ->
                 jedis.zmpop(MIN, -1, "aaa"))

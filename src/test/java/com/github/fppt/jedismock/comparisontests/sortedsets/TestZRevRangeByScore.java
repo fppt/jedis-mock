@@ -1,16 +1,15 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZRevRangeByScore {
     private static final String ZSET_KEY = "myzset";
 
@@ -21,12 +20,12 @@ public class TestZRevRangeByScore {
         jedis.zadd(ZSET_KEY, 3, "three");
     }
 
-    @TestTemplate
+    @Test
     void zRevRangeByScoreReturnsValues(Jedis jedis) {
         assertThat(jedis.zrevrangeByScore(ZSET_KEY, 3, 1)).containsExactly("three", "two", "one");
     }
 
-    @TestTemplate
+    @Test
     void sortElementsWithSameScoreLexicographically(Jedis jedis) {
         jedis.zadd("foo", 42, "abc");
         jedis.zadd("foo", 42, "def");
@@ -34,7 +33,7 @@ public class TestZRevRangeByScore {
         assertThat(list).containsExactly("def");
     }
 
-    @TestTemplate
+    @Test
     void minusInfinity(Jedis jedis) {
         jedis.zadd("foo", 0, "abc");
         jedis.zadd("foo", 1, "def");
@@ -42,13 +41,13 @@ public class TestZRevRangeByScore {
         assertThat(list).containsExactly("def", "abc");
     }
 
-    @TestTemplate
+    @Test
     void outOfOrderBounds(Jedis jedis) {
         jedis.zadd("foo", 42, "bar");
         assertThat(jedis.zrevrangeByScore("foo", 2, 5)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void testZRevRangeByScoreInclusiveRange(Jedis jedis) {
         jedis.flushDB();
         jedis.zadd(ZSET_KEY, Double.NEGATIVE_INFINITY, "a");
@@ -64,7 +63,7 @@ public class TestZRevRangeByScore {
         assertThat(jedis.zrevrangeByScore(ZSET_KEY, "+inf", "4")).containsExactly("g", "f", "e");
     }
 
-    @TestTemplate
+    @Test
     void testZRevRangeByScoreInclusive(Jedis jedis) {
         jedis.flushDB();
         jedis.zadd(ZSET_KEY, 1, "b");
@@ -76,7 +75,7 @@ public class TestZRevRangeByScore {
         assertThat(jedis.zrevrangeByScore(ZSET_KEY, "-6", "-inf")).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void testZRevRangeByScoreExclusiveRange(Jedis jedis) {
         jedis.flushDB();
         jedis.zadd(ZSET_KEY, Double.NEGATIVE_INFINITY, "a");
@@ -92,7 +91,7 @@ public class TestZRevRangeByScore {
         assertThat(jedis.zrevrangeByScore(ZSET_KEY, "(+inf", "(4")).containsExactly("f");
     }
 
-    @TestTemplate
+    @Test
     void testZRevRangeByScoreExclusive(Jedis jedis) {
         jedis.flushDB();
         jedis.zadd(ZSET_KEY, 1, "b");

@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -13,10 +12,10 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class SetOperationsTest {
 
-    @TestTemplate
+    @Test
     public void whenAddingToASet_EnsureTheSetIsUpdated(Jedis jedis) {
         String key = "my-set-key";
         Set<String> mySet = new HashSet<>(Arrays.asList("a", "b", "c", "d"));
@@ -28,14 +27,14 @@ public class SetOperationsTest {
         assertThat(jedis.smembers(key)).isEqualTo(mySet);
     }
 
-    @TestTemplate
+    @Test
     public void whenDuplicateValuesAddedToSet_ReturnsAddedValuesCountOnly(Jedis jedis) {
         String key = "my-set-key-sadd";
         assertThat(jedis.sadd(key, "A", "B", "C", "B")).isEqualTo(3);
         assertThat(jedis.sadd(key, "A", "C", "E", "B")).isEqualTo(1);
     }
 
-    @TestTemplate
+    @Test
     public void whenAddingToASet_ensureCountIsUpdated(Jedis jedis) {
         String key = "my-counted-set-key";
         Set<String> mySet = new HashSet<>(Arrays.asList("d", "e", "f"));
@@ -47,13 +46,13 @@ public class SetOperationsTest {
         assertThat(jedis.scard(key)).isEqualTo(mySet.size());
     }
 
-    @TestTemplate
+    @Test
     public void whenCalledForNonExistentSet_ensureScardReturnsZero(Jedis jedis) {
         String key = "non-existent";
         assertThat(jedis.scard(key)).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void whenRemovingFromASet_EnsureTheSetIsUpdated(Jedis jedis) {
         String key = "my-set-key";
         Set<String> mySet = new HashSet<>(Arrays.asList("a", "b", "c", "d"));
@@ -72,7 +71,7 @@ public class SetOperationsTest {
         assertThat(removed).isEqualTo(2);
     }
 
-    @TestTemplate
+    @Test
     public void whenPoppingFromASet_EnsureTheSetIsUpdated(Jedis jedis) {
         String key = "my-set-key-spop";
         Set<String> mySet = new HashSet<>(Arrays.asList("a", "b", "c", "d"));
@@ -89,7 +88,7 @@ public class SetOperationsTest {
         } while (poppedValue != null);
     }
 
-    @TestTemplate
+    @Test
     public void poppingManyKeys(Jedis jedis) {
         String key = "my-set-key-spop";
         jedis.sadd(key, "a", "b", "c", "d");
@@ -97,7 +96,7 @@ public class SetOperationsTest {
         assertThat(jedis.scard(key)).isEqualTo(1);
     }
 
-    @TestTemplate
+    @Test
     public void poppingZeroAndOneKey(Jedis jedis) {
         String key = "key-pop";
         jedis.sadd(key, "a");
@@ -107,14 +106,14 @@ public class SetOperationsTest {
         assertThat(jedis.spop(key, 0)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void poppingNonExistentSet(Jedis jedis) {
         String key = "non-existent";
         assertThat(jedis.spop(key, 1)).isEmpty();
         assertThat(jedis.spop(key)).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void ensureSismemberReturnsCorrectValues(Jedis jedis) {
         String key = "my-set-key-sismember";
         jedis.sadd(key, "A", "B");
@@ -124,7 +123,7 @@ public class SetOperationsTest {
     }
 
 
-    @TestTemplate
+    @Test
     public void testFailingGetOperation(Jedis jedis) {
         jedis.sadd("my-set-key", "a", "b", "c", "d");
         assertThatThrownBy(() -> jedis.get("my-set-key"))
@@ -132,7 +131,7 @@ public class SetOperationsTest {
                 .hasMessageStartingWith("WRONGTYPE");
     }
 
-    @TestTemplate
+    @Test
     public void testSaddNonUTF8binary(Jedis jedis) {
         byte[] msg = new byte[]{(byte) 0xbe};
         jedis.sadd("foo".getBytes(), msg);
@@ -140,7 +139,7 @@ public class SetOperationsTest {
         assertThat(newMsg).containsExactlyInAnyOrder(msg);
     }
 
-    @TestTemplate
+    @Test
     public void testSMoveExistingElement(Jedis jedis) {
         jedis.sadd("myset", "one", "two");
         jedis.sadd("myotherset", "three");
@@ -149,7 +148,7 @@ public class SetOperationsTest {
         assertThat(jedis.smembers("myotherset")).containsExactlyInAnyOrder("two", "three");
     }
 
-    @TestTemplate
+    @Test
     public void testSMoveNonExistingElement(Jedis jedis) {
         jedis.sadd("myset", "one", "two");
         jedis.sadd("myotherset", "three");
@@ -158,7 +157,7 @@ public class SetOperationsTest {
         assertThat(jedis.smembers("myotherset")).containsExactly("three");
     }
 
-    @TestTemplate
+    @Test
     public void saddOnExistingKeyDoesNotClearTtl(Jedis jedis) {
         String key = "myset";
         jedis.sadd(key, "a");
@@ -169,7 +168,7 @@ public class SetOperationsTest {
         assertThat(jedis.ttl(key)).isGreaterThan(0);
     }
 
-    @TestTemplate
+    @Test
     public void testSMoveWrongTypesSrcDest(Jedis jedis) {
 
         String key1 = "key1";

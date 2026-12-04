@@ -1,10 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.scripting;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.comparisontests.TestErrorMessages;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisBusyException;
@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -36,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * LuaJ per-instruction hook. Each test asserts real-Redis behaviour, so both the
  * "real" and "mock" variants pass.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class ScriptKillComparisonTest {
 
     /**
@@ -44,7 +45,7 @@ public class ScriptKillComparisonTest {
      * replies {@code -NOTBUSY No scripts in execution right now.} Fast and
      * deterministic — no script involved.
      */
-    @TestTemplate
+    @Test
     public void scriptKillOnIdleServerReportsNotBusy(Jedis jedis) {
         assertThatThrownBy(jedis::scriptKill)
                 .isInstanceOf(JedisDataException.class)
@@ -57,7 +58,10 @@ public class ScriptKillComparisonTest {
      * {@code assertTimeoutPreemptively} guard turns a regression (the old
      * deadlock) into a clean failure instead of a hung suite.
      */
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The killed script reports SCRIPT KILL and @user_script:1."
+                    + " The expected error also includes the script SHA.")
     public void scriptKillTerminatesRunawayScript(Jedis jedis, HostAndPort hostAndPort) throws InterruptedException {
         // Lower the busy threshold so SCRIPT KILL is permitted quickly.
         jedis.configSet("lua-time-limit", "100");
@@ -105,7 +109,7 @@ public class ScriptKillComparisonTest {
      * "Timedout read-only scripts can be killed by SCRIPT KILL even when use
      * pcall".)
      */
-    @TestTemplate
+    @Test
     public void scriptKillCannotBeCaughtByPcall(Jedis jedis, HostAndPort hostAndPort) throws InterruptedException {
         jedis.configSet("lua-time-limit", "100");
 

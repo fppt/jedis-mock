@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.hashes;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ScanParams;
 import redis.clients.jedis.resps.ScanResult;
@@ -13,12 +12,12 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static redis.clients.jedis.params.ScanParams.SCAN_POINTER_START;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestHScan {
 
     private static final String key = "hscankey";
 
-    @TestTemplate
+    @Test
     public void hscanReturnsAllValues(Jedis jedis) {
         Map<String, String> expected = new HashMap<>();
         for (int i = 0; i < 20; i++) {
@@ -35,7 +34,7 @@ public class TestHScan {
         assertThat(mapResult).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void hscanReturnsPartialSet(Jedis jedis) {
         for (int i = 0; i < 1024; i++) {
             jedis.hset(key, "hkey" + i, "hval" + i);
@@ -46,7 +45,7 @@ public class TestHScan {
         assertThat(result.getCursor()).isNotEqualTo(SCAN_POINTER_START);
     }
 
-    @TestTemplate
+    @Test
     public void hscanReturnsMatchingSet(Jedis jedis) {
         for (int i = 0; i < 9; i++) {
             jedis.hset(key, "hkey" + i, "hval" + i);
@@ -62,7 +61,7 @@ public class TestHScan {
         assertThat(result.getResult().get(0).getValue()).isEqualTo("hval7");
     }
 
-    @TestTemplate
+    @Test
     public void hscanIterates(Jedis jedis) {
         Map<String, String> expected = new HashMap<>();
         for (int i = 0; i < 1024; i++) {

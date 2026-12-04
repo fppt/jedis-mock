@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 import redis.clients.jedis.exceptions.JedisDataException;
@@ -14,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * The exact error texts real Redis replies with when a sorted-set command is given
  * a score, weight or lexicographic bound it cannot parse.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestSortedSetArgumentErrors {
 
     private static final String KEY = "zset";
@@ -30,7 +29,7 @@ public class TestSortedSetArgumentErrors {
         jedis.zadd(KEY, 2, "two");
     }
 
-    @TestTemplate
+    @Test
     public void zaddRejectsUnparsableScore(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.ZADD, KEY, "v", "one"))
                 .isInstanceOf(JedisDataException.class).hasMessage(NOT_A_FLOAT);
@@ -38,7 +37,7 @@ public class TestSortedSetArgumentErrors {
                 .isInstanceOf(JedisDataException.class).hasMessage(NOT_A_FLOAT);
     }
 
-    @TestTemplate
+    @Test
     public void zincrbyRejectsUnparsableIncrement(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.ZINCRBY, KEY, "v", "one"))
                 .isInstanceOf(JedisDataException.class).hasMessage(NOT_A_FLOAT);
@@ -48,7 +47,7 @@ public class TestSortedSetArgumentErrors {
                 .isInstanceOf(JedisDataException.class).hasMessage(NOT_A_FLOAT);
     }
 
-    @TestTemplate
+    @Test
     public void scoreRangeCommandsRejectUnparsableBounds(Jedis jedis) {
         assertThatThrownBy(() -> jedis.zrangeByScore(KEY, "v", "1"))
                 .isInstanceOf(JedisDataException.class).hasMessage(BOUND_NOT_A_FLOAT);
@@ -68,7 +67,7 @@ public class TestSortedSetArgumentErrors {
                 .isInstanceOf(JedisDataException.class).hasMessage(BOUND_NOT_A_FLOAT);
     }
 
-    @TestTemplate
+    @Test
     public void storeCommandsRejectUnparsableWeights(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.ZUNIONSTORE, "dst", "1", KEY, "WEIGHTS", "v"))
                 .isInstanceOf(JedisDataException.class).hasMessage(WEIGHT_NOT_A_FLOAT);
@@ -80,7 +79,7 @@ public class TestSortedSetArgumentErrors {
                 .isInstanceOf(JedisDataException.class).hasMessage(WEIGHT_NOT_A_FLOAT);
     }
 
-    @TestTemplate
+    @Test
     public void lexRangeCommandsRejectBoundsWithoutPrefix(Jedis jedis) {
         assertThatThrownBy(() -> jedis.zrangeByLex(KEY, "a", "b"))
                 .isInstanceOf(JedisDataException.class).hasMessage(BAD_LEX_RANGE);

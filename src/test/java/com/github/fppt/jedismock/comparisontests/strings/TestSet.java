@@ -1,18 +1,18 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.assertj.core.api.SoftAssertions;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.SetParams;
-
-import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestSet {
 
     private static final String INVALID_EXPIRE = "ERR invalid expire time in 'set' command";
@@ -21,99 +21,90 @@ public class TestSet {
     private static final String SET_ANOTHER_VALUE = "another_value";
 
     // SET key value NX
-    @TestTemplate
+    @Test
     public void testSetNX(Jedis jedis) {
         testSetNXWithParams(jedis, new SetParams().nx());
     }
 
     // SET key value XX
-    @TestTemplate
+    @Test
     public void testSetXX(Jedis jedis) {
         testSetXXWithParams(jedis, new SetParams().xx());
     }
 
-    @TestTemplate
+    @Test
     void testSetXXKey(Jedis jedis) {
         jedis.set("xx", "foo");
         assertThat(jedis.get("xx")).isEqualTo("foo");
     }
 
     // SET key value EX s
-    @TestTemplate
+    @Test
     public void testSetEX(Jedis jedis) throws InterruptedException {
         testSetValueExpires(jedis, new SetParams().ex(1L));
     }
 
     // SET key value PX ms
-    @TestTemplate
+    @Test
     public void testSetPX(Jedis jedis) throws InterruptedException {
         testSetValueExpires(jedis, new SetParams().px(1000L));
     }
 
     // SET key value EX s NX
-    @TestTemplate
+    @Test
     public void testSetEXNXexpires(Jedis jedis) throws InterruptedException {
         testSetValueExpires(jedis, new SetParams().ex(1L).nx());
     }
 
-    @TestTemplate
+    @Test
     public void testSetEXNXnotexists(Jedis jedis) {
         testSetNXWithParams(jedis, new SetParams().ex(1L).nx());
     }
 
     // SET key value PX ms NX
-    @TestTemplate
+    @Test
     public void testSetPXNXexpires(Jedis jedis) throws InterruptedException {
         testSetValueExpires(jedis, new SetParams().px(1000L).nx());
     }
 
-    @TestTemplate
+    @Test
     public void testSetPXNXnotexists(Jedis jedis) {
         testSetNXWithParams(jedis, new SetParams().px(1000L).nx());
     }
 
     // SET key value EX s XX
-    @TestTemplate
+    @Test
     public void testSetEXXXexpires(Jedis jedis) throws InterruptedException {
         jedis.set(SET_KEY, SET_ANOTHER_VALUE);
         testSetValueExpires(jedis, new SetParams().ex(1L).xx());
     }
 
-    @TestTemplate
+    @Test
     public void testSetEXXXnotexists(Jedis jedis) {
         testSetXXWithParams(jedis, new SetParams().ex(1L).xx());
     }
 
     // SET key value PX ms XX
-    @TestTemplate
+    @Test
     public void testSetPXXXexpires(Jedis jedis) throws InterruptedException {
         jedis.set(SET_KEY, SET_ANOTHER_VALUE);
         testSetValueExpires(jedis, new SetParams().px(1000L).xx());
     }
 
-    @TestTemplate
+    @Test
     public void testSetPXXXnotexists(Jedis jedis) {
         testSetXXWithParams(jedis, new SetParams().px(1000L).xx());
     }
 
-    @TestTemplate
-    public void testSetBadExpiration(Jedis jedis) {
-        SoftAssertions softly = new SoftAssertions();
-        LongStream.of(
-                9223370399119966L,
-                9223372036854776L,
-                10000000000000000L,
-                18446744073709561L,
-                -9223372036854776L,
-                -9999999999999999L,
-                -100L,
-                0L
-        ).forEach(
-                v -> softly.assertThatThrownBy(() ->
-                                jedis.set("foo", "bar", SetParams.setParams().ex(v)))
-                        .hasMessage("ERR invalid expire time in 'set' command")
-        );
-        softly.assertAll();
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(longs = {
+        9223370399119966L, 9223372036854776L, 10000000000000000L, 18446744073709561L,
+        -9223372036854776L, -9999999999999999L, -100L, 0L
+    })
+    public void testSetBadExpiration(long seconds, Jedis jedis) {
+        assertThatThrownBy(() -> jedis.set("foo", "bar", SetParams.setParams().ex(seconds)))
+                .hasMessage(INVALID_EXPIRE);
     }
 
     /**
@@ -121,7 +112,7 @@ public class TestSet {
      * time is never added to them. They therefore accept deadlines that the
      * very same number overflows as a relative expiration.
      */
-    @TestTemplate
+    @Test
     public void absoluteExpirationsAreNotOffsetByTheCurrentTime(Jedis jedis) {
         assertThat(jedis.set("exat", "v", SetParams.setParams().exAt(9223372036854775L)))
                 .isEqualTo("OK");
@@ -137,26 +128,24 @@ public class TestSet {
                 .hasMessage(INVALID_EXPIRE);
     }
 
-    @TestTemplate
-    public void absoluteExpirationsStillRejectWhatRedisRejects(Jedis jedis) {
-        SoftAssertions softly = new SoftAssertions();
-        //Seconds are refused as soon as they overflow milliseconds
-        softly.assertThatThrownBy(() -> jedis.set("k", "v", SetParams.setParams().exAt(9223372036854776L)))
-                .hasMessage(INVALID_EXPIRE);
-        softly.assertThatThrownBy(() -> jedis.set("k", "v", SetParams.setParams().exAt(Long.MAX_VALUE)))
-                .hasMessage(INVALID_EXPIRE);
-        //A non-positive deadline is out of range for the absolute options too
-        for (long bad : new long[]{0L, -1L}) {
-            softly.assertThatThrownBy(() -> jedis.set("k", "v", SetParams.setParams().exAt(bad)))
-                    .hasMessage(INVALID_EXPIRE);
-            softly.assertThatThrownBy(() -> jedis.set("k", "v", SetParams.setParams().pxAt(bad)))
-                    .hasMessage(INVALID_EXPIRE);
+    @ParameterizedTest
+    @ComparisonArguments(2)
+    @CsvSource({
+        "EXAT, 9223372036854776", "EXAT, 9223372036854775807",
+        "EXAT, 0", "PXAT, 0", "EXAT, -1", "PXAT, -1"
+    })
+    public void absoluteExpirationsStillRejectWhatRedisRejects(String option, long deadline, Jedis jedis) {
+        SetParams params = SetParams.setParams();
+        if (option.equals("EXAT")) {
+            params.exAt(deadline);
+        } else {
+            params.pxAt(deadline);
         }
-        softly.assertAll();
+        assertThatThrownBy(() -> jedis.set("k", "v", params)).hasMessage(INVALID_EXPIRE);
         assertThat(jedis.exists("k")).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void keepTTL(Jedis jedis) {
         long exat = System.currentTimeMillis() / 1000 + 1050;
         jedis.set(SET_KEY, SET_VALUE);
@@ -165,7 +154,7 @@ public class TestSet {
         assertThat(jedis.expireTime(SET_KEY)).isEqualTo(exat);
     }
 
-    @TestTemplate
+    @Test
     public void keepTTLNonExistent(Jedis jedis) {
         String NON_EXISTENT = "whatchamacallit";
         assertThat(jedis.exists(NON_EXISTENT)).isFalse();
@@ -177,7 +166,7 @@ public class TestSet {
      * NX and XX ask only whether the key is there, never what it holds, so a
      * key of another type is ordinary input to them rather than a WRONGTYPE.
      */
-    @TestTemplate
+    @Test
     public void nxAndXxLookAtPresenceNotType(Jedis jedis) {
         jedis.rpush("mylist", "a");
         //Present, so NX declines — and says so with a nil, not an error
@@ -189,7 +178,7 @@ public class TestSet {
         assertThat(jedis.get("mylist")).isEqualTo("v2");
     }
 
-    @TestTemplate
+    @Test
     public void xxReplacesAnyTypeAndStillSetsTheExpiration(Jedis jedis) {
         jedis.hset("myhash", "f", "v");
         assertThat(jedis.set("myhash", "v2", SetParams.setParams().xx().ex(100L))).isEqualTo("OK");
@@ -197,14 +186,14 @@ public class TestSet {
         assertThat(jedis.ttl("myhash")).isEqualTo(100L);
     }
 
-    @TestTemplate
+    @Test
     public void plainSetReplacesAnyType(Jedis jedis) {
         jedis.sadd("myset", "a");
         assertThat(jedis.set("myset", "v")).isEqualTo("OK");
         assertThat(jedis.get("myset")).isEqualTo("v");
     }
 
-    @TestTemplate
+    @Test
     public void nxOnAKeyWhoseExpirationHasPassedTreatsItAsAbsent(Jedis jedis) throws InterruptedException {
         jedis.set(SET_KEY, SET_ANOTHER_VALUE, SetParams.setParams().px(50L));
         Thread.sleep(150);
@@ -212,14 +201,14 @@ public class TestSet {
         assertThat(jedis.get(SET_KEY)).isEqualTo(SET_VALUE);
     }
 
-    @TestTemplate
+    @Test
     public void testSetNonUTF8binary(Jedis jedis) {
         byte[] msg = new byte[]{(byte) 0xbe};
         jedis.set("foo".getBytes(), msg);
         assertThat(jedis.get("foo".getBytes())).containsExactlyInAnyOrder(msg);
     }
 
-    @TestTemplate
+    @Test
     public void testSetEmptyString(Jedis jedis) {
         jedis.set("foo", "");
         assertThat(jedis.get("foo")).isEqualTo("");
@@ -249,14 +238,14 @@ public class TestSet {
         assertThat(jedis.del(SET_KEY)).isEqualTo(1);
     }
 
-    @TestTemplate
+    @Test
     void testSetExat(Jedis jedis) {
         long exat = System.currentTimeMillis() / 1000 + 1050;
         jedis.set(SET_KEY, SET_VALUE, SetParams.setParams().exAt(exat));
         assertThat(jedis.expireTime(SET_KEY)).isEqualTo(exat);
     }
 
-    @TestTemplate
+    @Test
     void testSetPExat(Jedis jedis) {
         long pxat = System.currentTimeMillis() + 100500;
         jedis.set(SET_KEY, SET_VALUE, SetParams.setParams().pxAt(pxat));

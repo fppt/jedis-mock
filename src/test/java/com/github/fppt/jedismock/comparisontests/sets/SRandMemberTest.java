@@ -1,8 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.sets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.Jedis;
 
 import java.util.Arrays;
@@ -14,10 +16,10 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class SRandMemberTest {
 
-    @TestTemplate
+    @Test
     void randMemberReturnsARandomElementOfTheSet(Jedis jedis) {
         Collection<String> set = Arrays.asList("a", "b", "c");
         jedis.sadd("foo", set.toArray(new String[0]));
@@ -30,7 +32,7 @@ public class SRandMemberTest {
         assertThat(usedElements).containsExactlyElementsOf(set);
     }
 
-    @TestTemplate
+    @Test
     void randMemberReturnsOnlyElementOfTheSet(Jedis jedis) {
         Set<String> set = Collections.singleton("d");
         jedis.sadd("foo", set.toArray(new String[0]));
@@ -39,22 +41,21 @@ public class SRandMemberTest {
         }
     }
 
-    @TestTemplate
+    @Test
     void randMemberReturnsNullForAnEmptySet(Jedis jedis) {
         for (int i = 0; i < 100; i++) {
             assertThat(jedis.srandmember("foo")).isNull();
         }
     }
 
-    @TestTemplate
-    void randMemberOverNonExistentMustReturnEmptyList(Jedis jedis) {
-        //Checking negative, positive and zero range
-        for (int i = -3; i < 4; i++) {
-            assertThat(jedis.srandmember("foo", i)).isEmpty();
-        }
+    @ParameterizedTest
+    @ComparisonArguments(1)
+    @ValueSource(ints = {-3, -2, -1, 0, 1, 2, 3})
+    void randMemberOverNonExistentMustReturnEmptyList(int count, Jedis jedis) {
+        assertThat(jedis.srandmember("foo", count)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void randMemberReturnsDistinctElements(Jedis jedis) {
         Collection<String> set = Arrays.asList("a", "b", "c", "d", "e");
         jedis.sadd("foo", set.toArray(new String[0]));
@@ -65,7 +66,7 @@ public class SRandMemberTest {
         }
     }
 
-    @TestTemplate
+    @Test
     void randMemberReturnsAllElements(Jedis jedis) {
         Collection<String> set = Arrays.asList("a", "b", "c", "d", "e");
         jedis.sadd("foo", set.toArray(new String[0]));
@@ -73,7 +74,7 @@ public class SRandMemberTest {
         assertThat(members).containsExactlyInAnyOrderElementsOf(set);
     }
 
-    @TestTemplate
+    @Test
     void randMemberReturnsNoElements(Jedis jedis) {
         Collection<String> set = Arrays.asList("a", "b", "c", "d", "e");
         jedis.sadd("foo", set.toArray(new String[0]));
@@ -81,7 +82,7 @@ public class SRandMemberTest {
         assertThat(members).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void randMemberReturnsRepeatedElements(Jedis jedis) {
         Collection<String> set = Arrays.asList("a", "b", "c");
         jedis.sadd("foo", set.toArray(new String[0]));
@@ -90,7 +91,7 @@ public class SRandMemberTest {
         assertThat(set).containsAll(members);
     }
 
-    @TestTemplate
+    @Test
     void randMemberReturnOneElementAsSingletonList(Jedis jedis) {
         jedis.sadd("key", "a");
         assertThat(jedis.srandmember("key", 1)).containsExactly("a");

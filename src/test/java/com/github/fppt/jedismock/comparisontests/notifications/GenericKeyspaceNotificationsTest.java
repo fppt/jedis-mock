@@ -1,14 +1,15 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.GetExParams;
 import redis.clients.jedis.params.SetParams;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static com.github.fppt.jedismock.comparisontests.notifications.NotificationCollector.collectorFor;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,10 +22,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * publishes a generic {@code del}, whereas Valkey publishes {@code expired}.
  * These tests follow Redis, matching the container they run against.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class GenericKeyspaceNotificationsTest {
 
-    @TestTemplate
+    @Test
     public void generalEventsTest(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "KEg")) {
             jedis.set("foo", "bar");   //string class: silent under 'g'
@@ -39,7 +40,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void keyspaceChannelOnly(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Kg")) {
             jedis.set("foo", "bar");
@@ -49,7 +50,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void keyeventChannelOnly(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Eg")) {
             jedis.set("foo", "bar");
@@ -59,7 +60,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void nothingIsPublishedWhileDisabled(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "")) {
             jedis.set("foo", "bar");
@@ -69,7 +70,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void deleteEventsForDelUnlinkAndGetdel(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Eg")) {
             jedis.mset("d1", "v", "d2", "v", "d3", "v");
@@ -85,7 +86,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void deleteEventPerKeyOfMultiKeyDelete(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Eg")) {
             jedis.mset("m1", "v", "m2", "v");
@@ -98,7 +99,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void expirationCommandsPublishExpire(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Eg")) {
             jedis.mset("e1", "v", "e2", "v", "e3", "v", "e4", "v");
@@ -115,7 +116,10 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "EXPIRE and PEXPIREAT with a past deadline emit expired."
+                    + " The expected keyevent message is del.")
     public void expirationInThePastPublishesDelete(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Egx")) {
             jedis.mset("p1", "v", "p2", "v");
@@ -130,7 +134,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void noEventForExpirationOfMissingKey(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Egx")) {
             jedis.expire("nosuchkey", 100);
@@ -141,7 +145,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void persistPublishesPersistOnlyWhenTtlIsRemoved(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Eg")) {
             jedis.set("pers", "v", SetParams.setParams().ex(100));
@@ -154,7 +158,10 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "GETEX EXAT with a past deadline emits expired."
+                    + " The test expects del on both notification channels.")
     public void getexPublishesExpirePersistOrDelete(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         //GETEX reports only what it did to the expiration, and always as a
         //generic event -- never the string 'set', despite being a write command
@@ -176,7 +183,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void getexIsSilentWhenItChangesNoExpiration(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Egx$n")) {
             jedis.set("gx", "v", SetParams.setParams().ex(100));
@@ -196,7 +203,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void getexEventsBelongToTheGenericClassAlone(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$")) {
             jedis.set("gx", "v");
@@ -209,7 +216,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void settingWithExpirationPublishesGenericExpire(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Eg")) {
             //The accompanying 'set' belongs to the string class, so under 'g'
@@ -225,7 +232,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void renamePublishesRenameFromAndRenameTo(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "KEg")) {
             jedis.set("old", "v");
@@ -239,7 +246,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void movePublishesMoveFromAndMoveToOfDestinationDatabase(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "KEg")) {
             jedis.set("mv", "v");
@@ -254,7 +261,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void copyPublishesCopyToForDestinationOnly(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Eg")) {
             jedis.set("src", "v");
@@ -264,7 +271,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void expiredEventOnAccessOfAnExpiredKey(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Ex")) {
             jedis.psetex("gone", 50, "v");
@@ -274,7 +281,7 @@ public class GenericKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void expiredEventIsPublishedOnceForAKeySweptByKeys(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Ex")) {
             jedis.psetex("swept", 50, "v");
