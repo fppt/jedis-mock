@@ -3,13 +3,33 @@ package com.github.fppt.jedismock.datastructures;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
+import java.io.ObjectStreamConstants;
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Objects;
 
 public final class Slice implements Comparable<Slice>, Serializable {
     private static final long serialVersionUID = 1L;
     private static final Slice emptySlice = new Slice(new byte[0]);
+    /**
+     * How a Java serialization stream holding a single object starts: the stream header, then a new
+     * object, then the descriptor of its class.
+     */
+    private static final byte[] SERIALIZED_OBJECT_HEADER = {
+            (byte) (ObjectStreamConstants.STREAM_MAGIC >>> 8),
+            (byte) ObjectStreamConstants.STREAM_MAGIC,
+            (byte) (ObjectStreamConstants.STREAM_VERSION >>> 8),
+            (byte) ObjectStreamConstants.STREAM_VERSION,
+            ObjectStreamConstants.TC_OBJECT,
+            ObjectStreamConstants.TC_CLASSDESC,
+    };
+    /**
+     * The minimum length of a serialized object (which must contain the full class name).
+     * Rules out random UUIDs completely as candidates for serialized data structures.
+     */
+    private static final int MIN_SERIALIZED_DATA_LENGTH = 24;
+
     private final byte[] storedData;
 
 
@@ -71,21 +91,36 @@ public final class Slice implements Comparable<Slice>, Serializable {
         return Integer.compare(len1, len2);
     }
 
+    /**
+     * Turns a value written as a string back into a data structure, if it is one the mock serialized
+     * itself (an {@link RMHyperLogLog} read with GET, say, and written back with SET); anything else
+     * stays an opaque string as in Redis.
+     */
     public RMDataStructure extract() {
-        if (storedData.length > 2 && storedData[0] == (byte) 0xac && storedData[1] == (byte) 0xed) {
+        if (isSerializedDataStructure(storedData)) {
             try {
                 ObjectInputStream objectInputStream = new ObjectInputStream(new ByteArrayInputStream(storedData));
                 Object value = objectInputStream.readObject();
-
                 if (value instanceof RMDataStructure) {
                     return (RMDataStructure) value;
                 }
-
             } catch (IOException | ClassNotFoundException ex) {
                 return RMString.create(storedData);
             }
         }
-
         return RMString.create(storedData);
     }
+
+    private static boolean isSerializedDataStructure(byte[] data) {
+        if (data.length < MIN_SERIALIZED_DATA_LENGTH) {
+            return false;
+        }
+        for (int i = 0; i < SERIALIZED_OBJECT_HEADER.length; i++) {
+            if (data[i] != SERIALIZED_OBJECT_HEADER[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
 }
