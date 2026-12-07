@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.keys;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -110,7 +109,6 @@ public class TestExpiration {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(longs = {
         9223370399119966L, 9223372036854776L, 10000000000000000L, 18446744073709561L,
         -9223372036854776L, -9999999999999999L

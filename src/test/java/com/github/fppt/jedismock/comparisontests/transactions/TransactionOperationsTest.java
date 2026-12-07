@@ -3,7 +3,6 @@ package com.github.fppt.jedismock.comparisontests.transactions;
 import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
 import java.util.stream.Stream;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -128,7 +127,6 @@ public class TransactionOperationsTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @MethodSource("invalidTransactionArguments")
     public void commandWithInvalidArgArityIsRejected(Protocol.Command command, List<String> args, Jedis jedis) {
         try (Transaction transaction = jedis.multi()) {

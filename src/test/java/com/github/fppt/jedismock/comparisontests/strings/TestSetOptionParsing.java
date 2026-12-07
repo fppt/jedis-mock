@@ -2,7 +2,6 @@ package com.github.fppt.jedismock.comparisontests.strings;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.assertj.core.api.SoftAssertions;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -140,7 +139,6 @@ public class TestSetOptionParsing {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @CsvSource({
         "ex, 0", "px, 0", "exat, 0", "pxat, 0",
         "ex, -1", "px, -1", "exat, -1", "pxat, -1"

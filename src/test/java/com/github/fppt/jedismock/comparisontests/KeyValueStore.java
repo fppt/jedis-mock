@@ -4,6 +4,7 @@ import com.github.fppt.jedismock.RedisContainer;
 import com.github.fppt.jedismock.RedisServer;
 import org.atpfivt.elara.api.ComparisonContext;
 import org.atpfivt.elara.api.ComparisonSource;
+import org.atpfivt.elara.api.ParameterBinding;
 import org.atpfivt.elara.api.Variant;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
@@ -11,9 +12,6 @@ import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
 import org.junit.jupiter.api.extension.ExtensionContext.Store;
-import org.junit.jupiter.api.extension.ParameterContext;
-import org.junit.jupiter.api.extension.ParameterResolver;
-import org.junit.jupiter.api.extension.support.TypeBasedParameterResolver;
 import org.testcontainers.containers.GenericContainer;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
@@ -78,18 +76,10 @@ public final class KeyValueStore implements ComparisonSource<KeyValueStore.Imple
     }
 
     @Override
-    public List<ParameterResolver> parameterResolvers(Implementation implementation) {
-        return List.of(new TypeBasedParameterResolver<Jedis>() {
-            @Override
-            public Jedis resolveParameter(ParameterContext parameter, ExtensionContext context) {
-                return jedis(context, implementation);
-            }
-        }, new TypeBasedParameterResolver<HostAndPort>() {
-            @Override
-            public HostAndPort resolveParameter(ParameterContext parameter, ExtensionContext context) {
-                return address(context, implementation);
-            }
-        });
+    public List<ParameterBinding<Implementation, ?>> parameterBindings() {
+        return List.of(
+                ParameterBinding.of(Jedis.class, KeyValueStore::jedis),
+                ParameterBinding.of(HostAndPort.class, KeyValueStore::address));
     }
 
     private static void startContainer(Store store, Implementation implementation, GenericContainer<?> container) {

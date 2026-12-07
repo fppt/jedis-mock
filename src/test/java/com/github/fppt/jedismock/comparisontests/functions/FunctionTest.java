@@ -4,7 +4,6 @@ import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.comparisontests.TestErrorMessages;
 import java.util.stream.Stream;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -82,7 +81,6 @@ public class FunctionTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(strings = {
         "bad\\0format",
         "bad\1format",
@@ -105,7 +103,6 @@ public class FunctionTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(strings = {
         "",
         "not a shebang at all",
@@ -572,7 +569,6 @@ public class FunctionTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(strings = {"TEST", "TeSt"})
     void allowsFunctionNamesDifferingOnlyByCaseWithinTheLibrary(String name, Jedis jedis) {
         // Unlike a literal duplicate name, real Redis does not treat two
@@ -595,7 +591,6 @@ public class FunctionTest {
     }
 
     @ParameterizedTest(name = "[{index}] {0}")
-    @ComparisonArguments(2)
     @MethodSource("invalidRegistrationArguments")
     @Skip(value = VALKEY,
             description = "A zero-argument registration names server.register_function in the arity error."
@@ -627,7 +622,6 @@ public class FunctionTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @CsvSource({"0, 0", "1, 1", "123, 123", "1.0, 1", "0.0, 0"})
     void numbersAreValidFunctionNames(String registered, String called, Jedis jedis) {
         jedis.functionFlush();
@@ -793,7 +787,6 @@ public class FunctionTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(strings = {
         "name=\"foo",
         "name='foo",
@@ -815,7 +808,6 @@ public class FunctionTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(strings = {
         "#!",
         "#! name=lib",
@@ -829,7 +821,6 @@ public class FunctionTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(strings = {
         "name=\"foo\"",
         "name='foo'",

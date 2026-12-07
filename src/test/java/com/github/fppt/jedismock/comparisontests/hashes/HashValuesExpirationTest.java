@@ -3,7 +3,6 @@ package com.github.fppt.jedismock.comparisontests.hashes;
 import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
 import java.util.function.Consumer;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -149,7 +148,6 @@ public class HashValuesExpirationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @MethodSource("commandsWithoutFields")
     void notEnoughArguments(Consumer<Jedis> call, Jedis jedis) {
         assertThatThrownBy(() -> call.accept(jedis))
@@ -167,7 +165,6 @@ public class HashValuesExpirationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(strings = {
         "hexpire", "hpexpire", "hexpireat", "hpexpireat", "httl", "hpttl", "hexpiretime", "hpexpiretime", "hpersist"
     })

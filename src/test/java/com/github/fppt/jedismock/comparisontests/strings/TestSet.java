@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -97,7 +96,6 @@ public class TestSet {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(longs = {
         9223370399119966L, 9223372036854776L, 10000000000000000L, 18446744073709561L,
         -9223372036854776L, -9999999999999999L, -100L, 0L
@@ -129,7 +127,6 @@ public class TestSet {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @CsvSource({
         "EXAT, 9223372036854776", "EXAT, 9223372036854775807",
         "EXAT, 0", "PXAT, 0", "EXAT, -1", "PXAT, -1"

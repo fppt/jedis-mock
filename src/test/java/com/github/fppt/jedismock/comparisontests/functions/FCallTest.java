@@ -3,7 +3,6 @@ package com.github.fppt.jedismock.comparisontests.functions;
 import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
 import java.util.stream.Stream;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +36,6 @@ public class FCallTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @CsvSource({"test, TEST", "TEST, test"})
     void functionNamesAreCaseInsensitive(String registered, String called, Jedis jedis) {
         jedis.functionFlush();
@@ -55,7 +53,6 @@ public class FCallTest {
     }
 
     @ParameterizedTest(name = "[{index}] {0}")
-    @ComparisonArguments(2)
     @MethodSource("invalidNumKeyArguments")
     void rejectsCallWithInvalidNumKeys(List<String> args, String expected, Jedis jedis) {
         assertThat(jedis.functionLoad(getSingleFunctionLibraryCode("LUA", "test", "test", "return 'hello'")))

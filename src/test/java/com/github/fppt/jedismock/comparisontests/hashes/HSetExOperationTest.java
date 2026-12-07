@@ -5,7 +5,6 @@ import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.comparisontests.notifications.NotificationCollector;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -76,7 +75,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @MethodSource("futureExpiryOptions")
     public void hSetExCanUnconditionallySetMultipleFieldsWithExpiry(Supplier<HSetExParams> expiry, Jedis jedis) {
         assertThat(jedis.hsetex(HASH, expiry.get(), Map.of(FIELD_1, VALUE_1, FIELD_2, VALUE_2))).isEqualTo(1);
@@ -140,7 +138,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @MethodSource("elapsedExpiryOptions")
     public void hSetExDeletesFieldsWithZeroOrPastExpiry(Supplier<HSetExParams> expiry, Jedis jedis) {
         jedis.hset(HASH, FIELD_1, VALUE_1);
@@ -161,7 +158,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @MethodSource("fnxCases")
     public void hSetExCanSetFieldsOnlyIfNoneOfThemExist(Map<String, String> initialValues, boolean shouldUpdate, Jedis jedis) {
         assertConditionalUpdate(jedis, hSetExParams().fnx(), initialValues, shouldUpdate);
@@ -180,7 +176,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @MethodSource("fxxCases")
     public void hSetExCanSetFieldsOnlyIfAllOfThemExist(Map<String, String> initialValues, boolean shouldUpdate, Jedis jedis) {
         assertConditionalUpdate(jedis, hSetExParams().fxx(), initialValues, shouldUpdate);
@@ -214,7 +209,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @MethodSource("optionsWithoutFields")
     @Skip(value = VALKEY,
             description = "FNX and EX with an empty field set return a numfields validation error."
@@ -234,7 +228,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @MethodSource("argumentsWithMissingValues")
     @Skip(value = VALKEY,
             description = "HSETEX with FNX and a missing field value returns a field-count error."
@@ -266,7 +259,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest(name = "[{index}] {0}")
-    @ComparisonArguments(2)
     @MethodSource("invalidFieldsArguments")
     @Skip(value = VALKEY,
             description = "A repeated FIELDS clause produces a field-count error."
@@ -291,7 +283,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest(name = "[{index}] {0}")
-    @ComparisonArguments(2)
     @MethodSource("invalidFieldCountArguments")
     @Skip(value = VALKEY,
             description = "Missing or mismatched HSETEX field counts return a numfields validation error."
@@ -322,7 +313,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest(name = "[{index}] {0} {1}")
-    @ComparisonArguments(3)
     @MethodSource("invalidExpiryArguments")
     @Skip(value = VALKEY,
             description = "HSETEX with a negative TTL returns a command-specific invalid expire time error."
@@ -348,7 +338,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @MethodSource("preFieldsOptionOrders")
     public void hSetExAcceptsPreFieldsOptionsInAnyOrder(List<String> args, Jedis jedis) {
         jedis.sendCommand(Protocol.Command.HSETEX, args.toArray(String[]::new));
@@ -374,7 +363,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @MethodSource("conflictingExpiryOptions")
     @Skip(value = VALKEY,
             description = "HSETEX accepts repeated copies of one expiration option and applies the last TTL."
@@ -402,7 +390,6 @@ public class HSetExOperationTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @CsvSource({"EX, 0", "PX, 0", "EXAT, 100", "PXAT, 100"})
     public void handlesSettingFieldOnLazilyExpiredFieldAndHash(String option, String value, Jedis jedis) {
         jedis.hsetex(HASH, hSetExParams().exAt(100), FIELD_1, VALUE_1);

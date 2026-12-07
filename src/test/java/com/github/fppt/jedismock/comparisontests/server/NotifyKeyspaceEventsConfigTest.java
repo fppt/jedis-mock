@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.server;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -23,7 +22,6 @@ public class NotifyKeyspaceEventsConfigTest {
     private static final String PARAM = "notify-keyspace-events";
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @CsvSource({
         "KA, AK", "EA, AE", "KEA, AKE", "AKE, AKE", "A, A", "gKE, gKE",
         "$lshzxeKE, $lshzxeKE", "En, nE", "Kn, nK", "nKE, nKE", "mKE, KEm",
@@ -37,7 +35,6 @@ public class NotifyKeyspaceEventsConfigTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(strings = {"Q", "Egq", "K E"})
     public void invalidEventClassCharacterIsRejected(String invalid, Jedis jedis) {
         jedis.configSet(PARAM, "gKE");

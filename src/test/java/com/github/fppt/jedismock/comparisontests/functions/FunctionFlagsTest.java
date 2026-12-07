@@ -2,7 +2,6 @@ package com.github.fppt.jedismock.comparisontests.functions;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -73,7 +72,6 @@ public class FunctionFlagsTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(strings = {"{'bogus'}", "{1}", "{true}", "{{}}", "{'no-writes', 5}"})
     void unknownFlagsAreRejected(String flags, Jedis jedis) {
         assertThatThrownBy(() -> jedis.functionLoad(libraryWithFlags(flags)))

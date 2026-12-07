@@ -1,7 +1,6 @@
 package com.github.fppt.jedismock.comparisontests.sets;
 
 import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -49,7 +48,6 @@ public class SRandMemberTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @ValueSource(ints = {-3, -2, -1, 0, 1, 2, 3})
     void randMemberOverNonExistentMustReturnEmptyList(int count, Jedis jedis) {
         assertThat(jedis.srandmember("foo", count)).isEmpty();

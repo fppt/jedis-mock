@@ -4,7 +4,6 @@ import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.Skip;
 import java.util.List;
 import java.util.stream.Stream;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -170,7 +169,6 @@ public class GetExTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(2)
     @CsvSource({
         "EX, 0", "PX, 0", "EXAT, 0", "PXAT, 0",
         "EX, -1", "PX, -1", "EXAT, -1", "PXAT, -1"
@@ -215,7 +213,6 @@ public class GetExTest {
     }
 
     @ParameterizedTest
-    @ComparisonArguments(1)
     @MethodSource("invalidGetExArguments")
     public void unknownIncompleteAndConflictingOptionsAreSyntaxErrors(List<String> args, Jedis jedis) {
         jedis.set("foo", "bar");
