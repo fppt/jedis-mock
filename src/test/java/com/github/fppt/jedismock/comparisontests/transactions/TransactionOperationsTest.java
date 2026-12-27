@@ -101,6 +101,27 @@ public class TransactionOperationsTest {
     }
 
     @Test
+    public void commandFailingAtRunTimeDoesNotAbortTransaction(Jedis jedis) {
+        jedis.set("str", "abc");
+        Transaction transaction = jedis.multi();
+        transaction.incr("str");
+        transaction.lpush("str", "x");
+        transaction.set("foo", "bar");
+        List<Object> results = transaction.exec();
+        assertThat(results).hasSize(3);
+        assertThat(results.get(0)).isInstanceOfSatisfying(JedisDataException.class,
+                e -> assertThat(e).hasMessage("ERR value is not an integer or out of range"));
+        assertThat(results.get(1)).isInstanceOfSatisfying(JedisDataException.class,
+                e -> assertThat(e).hasMessage("WRONGTYPE Operation against a key holding the wrong kind of value"));
+        assertThat(results.get(2)).isEqualTo("OK");
+        assertThat(jedis.get("foo")).isEqualTo("bar");
+        //The failed commands are not left queued for the next transaction
+        transaction = jedis.multi();
+        transaction.set("foo", "baz");
+        assertThat(transaction.exec()).containsExactly("OK");
+    }
+
+    @Test
     public void whenDiscardIsExecuted_EnsureResultsAreDiscarded(Jedis jedis) {
         String key = "my-list";
         assertThat(jedis.llen(key)).isEqualTo(0L);

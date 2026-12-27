@@ -4,6 +4,8 @@ import com.github.fppt.jedismock.operations.RedisCommand;
 import com.github.fppt.jedismock.operations.RedisOperation;
 import com.github.fppt.jedismock.server.Response;
 import com.github.fppt.jedismock.datastructures.Slice;
+import com.github.fppt.jedismock.exception.ArgumentException;
+import com.github.fppt.jedismock.exception.WrongValueTypeException;
 import com.github.fppt.jedismock.storage.OperationExecutorState;
 import org.slf4j.LoggerFactory;
 
@@ -39,17 +41,33 @@ public class Exec implements RedisOperation {
             state.unwatch();
             state.transactionMode(false);
             if (!validTransaction) {
-                state.tx().clear();
                 return Response.NULL;
             }
             List<Slice> results = state.tx().stream().
-                    map(RedisOperation::execute).
+                    map(Exec::executeQueued).
                     collect(Collectors.toList());
-            state.tx().clear();
             return Response.array(results);
         } catch (Throwable t) {
             LOG.error("ERROR during committing transaction", t);
             return Response.NULL;
+        } finally {
+            state.tx().clear();
+        }
+    }
+
+    /**
+     * Runs one queued command. Like in Redis, a command that fails at run time
+     * (wrong type, not an integer, ...) puts its error into the EXEC reply,
+     * and the commands queued after it still run.
+     */
+    private static Slice executeQueued(RedisOperation operation) {
+        try {
+            return operation.execute();
+        } catch (ArgumentException | IllegalArgumentException | WrongValueTypeException e) {
+            return Response.error(e.getMessage());
+        } catch (RuntimeException e) {
+            LOG.error("Malformed request", e);
+            return Response.error(e.getMessage());
         }
     }
 }
