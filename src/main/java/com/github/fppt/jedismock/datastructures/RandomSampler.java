@@ -15,6 +15,23 @@ public final class RandomSampler {
     private RandomSampler() {
     }
 
+    /** Returns {@code null} for an empty iterator. */
+    public static <E> E sampleOne(Iterator<? extends E> source, Random random) {
+        Objects.requireNonNull(source);
+        Objects.requireNonNull(random);
+        E result = null;
+        int seen = 0;
+        while (source.hasNext()) {
+            E member = source.next();
+            seen++;
+            // The nth member replaces the current pick with probability 1/n.
+            if (random.nextInt(seen) == 0) {
+                result = member;
+            }
+        }
+        return result;
+    }
+
     public static <E> List<E> sampleDistinct(Collection<? extends E> source, int count, Random random) {
         inputValidation(source, count, random);
         if (count == 0 || source.isEmpty()) {

@@ -201,6 +201,41 @@ start_server {tags {"hash"}} {
         set _ [lsort $vals]
     } [lsort [r hvals bighash]]
 
+    test {HRANDFIELD on missing and singleton hashes} {
+        r del random-hash
+        assert_equal {} [r hrandfield random-hash]
+        assert_equal {} [r hrandfield random-hash 2 withvalues]
+
+        r hset random-hash a one
+        assert_equal a [r hrandfield random-hash]
+        assert_equal {} [r hrandfield random-hash 0]
+        assert_equal {a one} [r hrandfield random-hash 2 withvalues]
+    }
+
+    test {HRANDFIELD counts and their values} {
+        r del random-hash
+        set fields {a one b two c three}
+        r hset random-hash {*}$fields
+
+        set distinct [r hrandfield random-hash 2 withvalues]
+        assert_equal 4 [llength $distinct]
+        assert_equal 2 [dict size [dict create {*}$distinct]]
+
+        set repeated [r hrandfield random-hash -4 withvalues]
+        assert_equal 8 [llength $repeated]
+
+        foreach {field value} [concat $distinct $repeated] {
+            assert_equal [dict get $fields $field] $value
+        }
+    }
+
+    test {HRANDFIELD rejects invalid counts and options} {
+        r del random-hash
+        assert_error {*not an integer*} {r hrandfield random-hash abc}
+        assert_error {*syntax error*} {r hrandfield random-hash 2 unknown}
+        assert_error {*out of range*} {r hrandfield random-hash -9223372036854775808}
+    }
+
     test {HGETALL - small hash} {
         lsort [r hgetall smallhash]
     } [lsort [array get smallhash]]

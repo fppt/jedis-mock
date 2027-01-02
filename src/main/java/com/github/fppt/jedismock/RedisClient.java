@@ -18,6 +18,7 @@ import java.net.Socket;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -220,6 +221,10 @@ public final class RedisClient implements Runnable {
 
     public Clock getClock() {
         return server.getClock();
+    }
+
+    public Random getRandom() {
+        return server.getRandom();
     }
 
     public String getServerHost() {

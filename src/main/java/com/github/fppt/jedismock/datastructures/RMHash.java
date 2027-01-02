@@ -70,6 +70,10 @@ public class RMHash extends ExpiringStorage implements RMDataStructure {
         return getStoredDataReadOnly().isEmpty();
     }
 
+    public boolean hasLiveFields() {
+        return storedData.keySet().stream().anyMatch(field -> !isKeyOutdated(field));
+    }
+
     private boolean verifyKey(Slice key) {
         Objects.requireNonNull(key);
         if (!storedData.containsKey(key)) {

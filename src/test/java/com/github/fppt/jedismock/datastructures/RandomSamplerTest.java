@@ -24,6 +24,19 @@ class RandomSamplerTest {
     };
 
     @Test
+    void samplesOneFromAnIterator() {
+        // If we load 1 then 2 then 3 then 4 this function will return 0 only for the first element => we choose it.
+        Random keepFirst = new Random() {
+            @Override
+            public int nextInt(int bound) {
+                return bound - 1;
+            }
+        };
+        assertThat(RandomSampler.sampleOne(Arrays.asList("a", "b", "c").iterator(), keepFirst)).isEqualTo("a");
+        assertThat(RandomSampler.sampleOne(Collections.<String>emptyIterator(), NO_RANDOM)).isNull();
+    }
+
+    @Test
     void samplesEdgeCases() {
         Set<Integer> source = IntStream.range(0, 1000).boxed()
                 .collect(Collectors.toCollection(LinkedHashSet::new));

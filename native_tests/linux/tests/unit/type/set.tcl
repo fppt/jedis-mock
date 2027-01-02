@@ -815,6 +815,26 @@ foreach type {single multiple single_multiple} {
 #        close_replication_stream $repl
 #    } {} {needs:repl}
 
+    test {SPOP count zero leaves a nonempty set alone} {
+        create_set myset {a b c}
+        assert_equal {} [r spop myset 0]
+        assert_equal {a b c} [lsort [r smembers myset]]
+    }
+
+    test {SPOP rejects invalid counts and extra arguments} {
+        create_set myset {a b c}
+        assert_error {*out of range, must be positive*} {r spop myset abc}
+        assert_error {*out of range, must be positive*} {r spop myset -1}
+        assert_error {*syntax error*} {r spop myset 1 extra}
+        assert_equal {a b c} [lsort [r smembers myset]]
+    }
+
+    test {SRANDMEMBER rejects invalid counts and extra arguments} {
+        r del nonexisting_key
+        assert_error {*not an integer*} {r srandmember nonexisting_key abc}
+        assert_error {*syntax error*} {r srandmember nonexisting_key 2 extra}
+    }
+
     test "SRANDMEMBER count of 0 is handled correctly" {
         r srandmember myset 0
     } {}
@@ -960,50 +980,50 @@ foreach type {single multiple single_multiple} {
         }
     }
 
-#    foreach {type contents} {
-#        listpack {
-#            1 5 10 50 125
-#            MARY PATRICIA LINDA BARBARA ELIZABETH
-#        }
-#        intset {
-#            0 1 2 3 4 5 6 7 8 9
-#        }
-#        hashtable {
-#            ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789
-#            1 5 10 50 125
-#            MARY PATRICIA LINDA BARBARA
-#        }
-#    } {
-#        test "SRANDMEMBER histogram distribution - $type" {
-#            create_set myset $contents
-#            assert_encoding $type myset
-#            unset -nocomplain myset
-#            array set myset {}
-#            foreach ele [r smembers myset] {
-#                set myset($ele) 1
-#            }
-#
-#            # Use negative count (PATH 1).
-#            # df = 9, 40 means 0.00001 probability
-#            set res [r srandmember myset -1000]
-#            assert_lessthan [chi_square_value $res] 40
-#
-#            # Use positive count (both PATH 3 and PATH 4).
-#            foreach size {8 2} {
-#                unset -nocomplain allkey
-#                set iterations [expr {1000 / $size}]
-#                while {$iterations != 0} {
-#                    incr iterations -1
-#                    set res [r srandmember myset $size]
-#                    foreach ele $res {
-#                        lappend allkey $ele
-#                    }
-#                }
-#                # df = 9, 40 means 0.00001 probability
-#                assert_lessthan [chi_square_value $allkey] 40
-#            }
-#        }
-#    }
+    foreach {type contents} {
+        listpack {
+            1 5 10 50 125
+            MARY PATRICIA LINDA BARBARA ELIZABETH
+        }
+        intset {
+            0 1 2 3 4 5 6 7 8 9
+        }
+        hashtable {
+            ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789
+            1 5 10 50 125
+            MARY PATRICIA LINDA BARBARA
+        }
+    } {
+        test "SRANDMEMBER histogram distribution - $type" {
+            create_set myset $contents
+            assert_encoding $type myset
+            unset -nocomplain myset
+            array set myset {}
+            foreach ele [r smembers myset] {
+                set myset($ele) 1
+            }
+
+            # Use negative count (PATH 1).
+            # df = 9, 40 means 0.00001 probability
+            set res [r srandmember myset -1000]
+            assert_lessthan [chi_square_value $res] 40
+
+            # Use positive count (both PATH 3 and PATH 4).
+            foreach size {8 2} {
+                unset -nocomplain allkey
+                set iterations [expr {1000 / $size}]
+                while {$iterations != 0} {
+                    incr iterations -1
+                    set res [r srandmember myset $size]
+                    foreach ele $res {
+                        lappend allkey $ele
+                    }
+                }
+                # df = 9, 40 means 0.00001 probability
+                assert_lessthan [chi_square_value $allkey] 40
+            }
+        }
+    }
 
     proc is_rehashing {myset} {
         set htstats [r debug HTSTATS-KEY $myset]

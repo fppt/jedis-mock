@@ -17,7 +17,7 @@ import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementa
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Commands that mutate a list or stream in place — rather than replacing the
+ * Commands that mutate a list, set or stream in place — rather than replacing the
  * value — must still count as touching the key, so a transaction watching it
  * is aborted. A command that turns out to change nothing must not abort one.
  */
@@ -67,6 +67,46 @@ public class WatchInPlaceMutationTest {
         jedis.rpush(KEY, "a", "b", "c");
         assertThat(execAfterInterference(jedis, other -> other.ltrim(KEY, 0, 1)))
                 .as("LTRIM must abort").isNull();
+    }
+
+    @Test
+    public void poppingFromASetAbortsAWatchingTransaction(Jedis jedis) {
+        jedis.sadd(KEY, "a", "b", "c");
+        assertThat(execAfterInterference(jedis, other -> other.spop(KEY)))
+                .as("SPOP must abort").isNull();
+
+        jedis.del(KEY);
+        jedis.sadd(KEY, "a", "b", "c");
+        assertThat(execAfterInterference(jedis, other -> other.spop(KEY, 2)))
+                .as("SPOP with count must abort").isNull();
+    }
+
+    @Test
+    public void poppingNothingFromASetDoesNotAbortAWatchingTransaction(Jedis jedis) {
+        jedis.sadd(KEY, "a", "b", "c");
+        assertThat(execAfterInterference(jedis, other -> other.spop(KEY, 0)))
+                .as("SPOP with zero count must not abort").isNotNull();
+    }
+
+    @Test
+    public void removingFromASetAbortsAWatchingTransaction(Jedis jedis) {
+        jedis.sadd(KEY, "a", "b", "c");
+        assertThat(execAfterInterference(jedis, other -> other.srem(KEY, "a")))
+                .as("SREM must abort").isNull();
+
+        jedis.del(KEY);
+        jedis.sadd(KEY, "a", "b", "c");
+        assertThat(execAfterInterference(jedis, other -> other.smove(KEY, "another_set", "a")))
+                .as("SMOVE must abort the watcher of the source").isNull();
+    }
+
+    @Test
+    public void removingAnAbsentMemberFromASetDoesNotAbortAWatchingTransaction(Jedis jedis) {
+        jedis.sadd(KEY, "a", "b", "c");
+        assertThat(execAfterInterference(jedis, other -> other.srem(KEY, "absent")))
+                .as("no-op SREM must not abort").isNotNull();
+        assertThat(execAfterInterference(jedis, other -> other.smove(KEY, "another_set", "absent")))
+                .as("no-op SMOVE must not abort").isNotNull();
     }
 
     @Test
