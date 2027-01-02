@@ -186,16 +186,27 @@ public class MockExecutor {
                     return Response.clientResponse(name, Response.QUEUED);
                 }
                 return Response.clientResponse(name, command.instantiate(state, commandParams).execute());
-            } catch (ArgumentException | IllegalArgumentException | WrongValueTypeException e) {
-                // Expected guards, so we can just return the error message.
-                state.errorTransaction();
-                return Response.error(e.getMessage());
             } catch (RuntimeException e) {
-                LOG.error("Malformed request", e);
                 state.errorTransaction();
-                return Response.error(e.getMessage());
+                return errorReply(e);
             }
         }
+    }
+
+    /**
+     * The error reply for a command that threw instead of returning one.
+     * Shared by plain dispatch and by EXEC running a queued command, so both
+     * report a failing command in the same way.
+     * @param e the exception thrown while dispatching or executing the command.
+     */
+    public static Slice errorReply(RuntimeException e) {
+        boolean expectedGuard = e instanceof ArgumentException
+                || e instanceof IllegalArgumentException
+                || e instanceof WrongValueTypeException;
+        if (!expectedGuard) {
+            LOG.error("Malformed request", e);
+        }
+        return Response.error(e.getMessage());
     }
 
     /**
