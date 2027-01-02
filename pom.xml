@@ -11,7 +11,7 @@
 
     <groupId>com.github.fppt</groupId>
     <artifactId>jedis-mock</artifactId>
-    <version>1.1.22-SNAPSHOT</version>
+    <version>1.1.23-SNAPSHOT</version>
     <packaging>jar</packaging>
     <name>jedis-mock</name>
     <description>In memory Redis mock for testing</description>
@@ -57,9 +57,9 @@
         <spotbugs.version>4.10.5.0</spotbugs.version>
         <slf4j.version>2.0.20</slf4j.version>
         <java.version>1.8</java.version>
-        <maven.enforcer.plugin.version>3.7.0</maven.enforcer.plugin.version>
+        <maven.enforcer.plugin.version>3.8.0</maven.enforcer.plugin.version>
         <archunit.version>1.5.1</archunit.version>
-        <javapoet.version>0.23.0</javapoet.version>
+        <javapoet.version>0.24.0</javapoet.version>
         <processor.package>com/github/fppt/jedismock/processor/*.java</processor.package>
         <processor.classes>${project.build.directory}/processor-classes</processor.classes>
         <processor.lib>${project.build.directory}/processor-lib</processor.lib>
@@ -126,7 +126,7 @@
         <dependency>
             <groupId>io.netty</groupId>
             <artifactId>netty-all</artifactId>
-            <version>4.2.21.Final</version>
+            <version>4.2.22.Final</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -169,7 +169,7 @@
         <dependency>
             <groupId>org.redisson</groupId>
             <artifactId>redisson</artifactId>
-            <version>4.8.0</version>
+            <version>4.9.0</version>
             <scope>test</scope>
         </dependency>
         <!-- Plain archunit rather than archunit-junit5: the latter contributes its own
@@ -232,7 +232,7 @@
                 <inherited>true</inherited>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
-                <version>3.4.0</version>
+                <version>3.5.0</version>
                 <executions>
                     <execution>
                         <id>attach-sources</id>
@@ -335,7 +335,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.6.1</version>
+                <version>3.7.0</version>
                 <configuration>
                     <useFile>true</useFile>
                     <redirectTestOutputToFile>true</redirectTestOutputToFile>
@@ -415,7 +415,7 @@
                     <dependency>
                         <groupId>com.puppycrawl.tools</groupId>
                         <artifactId>checkstyle</artifactId>
-                        <version>14.4.0</version>
+                        <version>14.6.0</version>
                     </dependency>
                 </dependencies>
             </plugin>

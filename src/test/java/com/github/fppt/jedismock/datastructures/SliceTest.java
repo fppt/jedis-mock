@@ -5,6 +5,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Arrays;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SliceTest {
@@ -100,6 +107,55 @@ class SliceTest {
         assertThat(sLeft).isEqualByComparingTo(sRight);
         assertThat(sLeft).isEqualTo(sRight);
         assertThat(sLeft.hashCode()).isEqualTo(sRight.hashCode());
+    }
+
+    @Test
+    void extractRestoresSerializedHyperLogLog() {
+        RMHyperLogLog hll = new RMHyperLogLog();
+        hll.addAll(Arrays.asList(Slice.create("a"), Slice.create("b")));
+        RMDataStructure extracted = hll.getAsSlice().extract();
+        assertThat(extracted).isInstanceOf(RMHyperLogLog.class);
+        assertThat(((RMHyperLogLog) extracted).getStoredData())
+                .containsExactlyInAnyOrder(Slice.create("a"), Slice.create("b"));
+    }
+
+    @Test
+    void extractKeepsForeignSerializedObjectsAsStrings() throws IOException {
+        byte[] serialized = serialize(new ArrayList<>(Arrays.asList("a", "b")));
+        RMDataStructure extracted = Slice.create(serialized).extract();
+        assertThat(extracted).isInstanceOf(RMString.class);
+        assertThat(extracted.getAsSlice().data()).containsExactly(serialized);
+    }
+
+    @Test
+    void extractKeepsTruncatedDataStructureAsString() {
+        byte[] serialized = new RMHyperLogLog().getAsSlice().data();
+        byte[] truncated = Arrays.copyOf(serialized, serialized.length - 1);
+        RMDataStructure extracted = Slice.create(truncated).extract();
+        assertThat(extracted).isInstanceOf(RMString.class);
+        assertThat(extracted.getAsSlice().data()).containsExactly(truncated);
+    }
+
+    @ParameterizedTest(name = "[{0}] stays a string")
+    @CsvSource({
+            "'AC ED'",
+            "'AC ED 00 00'",
+            "'AC ED 00 05 73'",
+            "'AC ED 00 05 73 72 00 FF 63 6F 6D'",
+    })
+    void extractKeepsShortOrMalformedPrefixesAsStrings(String hex) {
+        byte[] data = bytes(hex);
+        RMDataStructure extracted = Slice.create(data).extract();
+        assertThat(extracted).isInstanceOf(RMString.class);
+        assertThat(extracted.getAsSlice().data()).containsExactly(data);
+    }
+
+    private static byte[] serialize(Serializable value) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+            out.writeObject(value);
+        }
+        return bytes.toByteArray();
     }
 
     private static byte[] bytes(String hex) {
