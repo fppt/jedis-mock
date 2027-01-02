@@ -36,7 +36,7 @@ We employ two practices to achieve maximum compatibility with Redis:
 
 1. Comparison testing: All tests for Jedis-Mock are executed twice—once against the mock and once against a real Redis instance running in TestContainers. This approach ensures that our tests for Jedis-Mock include accurate assertions.
 
-2. Execution of native Redis tests: We continuously expand the suite of native Redis tests that are successfully executed against Jedis-Mock. These tests are the ones employed for regression testing of Redis itself. You can explore the specific tests being executed [here](.github/workflows/native-tests.yml).
+2. Execution of native Valkey tests: We continuously expand the suite of native [Valkey](https://github.com/valkey-io/valkey/tree/unstable/tests) tests that are successfully executed against Jedis-Mock. These tests are the ones employed for regression testing of Valkey itself. You can explore the specific tests being executed [here](.github/workflows/native-tests.yml).
 
 However, the primary objective of a test mock is not to be a bug-to-bug compatible reimplementation, but to expose errors in the code being tested. Therefore, it is acceptable for a mock to fail more frequently than a real system and be more restrictive.
 
