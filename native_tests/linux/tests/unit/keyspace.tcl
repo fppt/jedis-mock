@@ -481,35 +481,30 @@ start_server {tags {"keyspace"}} {
         format $res
     } {hello world foo bared} {singledb:skip}
 
-    #test {RANDOMKEY} {
-    #    r flushdb
-    #    r set foo x
-    #    r set bar y
-    #    set foo_seen 0
-    #    set bar_seen 0
-    #    for {set i 0} {$i < 100} {incr i} {
-    #        set rkey [r randomkey]
-    #        if {$rkey eq {foo}} {
-    #            set foo_seen 1
-    #        }
-    #        if {$rkey eq {bar}} {
-    #            set bar_seen 1
-    #        }
-    #    }
-    #    list $foo_seen $bar_seen
-    #} {1 1}
-	#
-    #test {RANDOMKEY against empty DB} {
-    #    r flushdb
-    #    r randomkey
-    #} {}
-	#
-    #test {RANDOMKEY regression 1} {
-    #    r flushdb
-    #    r set x 10
-    #    r del x
-    #    r randomkey
-    #} {}
+    test {RANDOMKEY} {
+        r flushdb
+        r set foo x
+        r set bar y
+        set keys {}
+        for {set i 0} {$i < 100} {incr i} {
+            set key [r randomkey]
+            assert {$key eq "foo" || $key eq "bar"}
+            lappend keys $key
+        }
+        assert_equal {bar foo} [lsort -unique $keys]
+    }
+
+    test {RANDOMKEY against empty DB} {
+        r flushdb
+        r randomkey
+    } {}
+
+    test {RANDOMKEY regression 1} {
+        r flushdb
+        r set x 10
+        r del x
+        r randomkey
+    } {}
 
     test {KEYS * two times with long key, Github issue #1208} {
         r flushdb

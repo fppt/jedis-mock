@@ -1,9 +1,9 @@
 package com.github.fppt.jedismock.comparisontests.hashes;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.comparisontests.notifications.NotificationCollector;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -12,13 +12,14 @@ import redis.clients.jedis.exceptions.JedisDataException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static com.github.fppt.jedismock.comparisontests.notifications.NotificationCollector.collectorFor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import static org.assertj.core.api.InstanceOfAssertFactories.LIST;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class HGetDelOperationTest {
 
     private final String HASH = "hash";
@@ -29,7 +30,7 @@ public class HGetDelOperationTest {
     private final String FIELD_3 = "field3";
     private final String VALUE_3 = "value3";
 
-    @TestTemplate
+    @Test
     public void whenHGetDelSingleField_EnsureDeletedValueIsReturned(Jedis jedis) {
         jedis.hset(HASH, FIELD_1, VALUE_1);
         jedis.hset(HASH, FIELD_2, VALUE_2);
@@ -40,7 +41,7 @@ public class HGetDelOperationTest {
         assertThat(jedis.hget(HASH, FIELD_2)).isEqualTo(VALUE_2);
     }
 
-    @TestTemplate
+    @Test
     public void whenHGetDelMultipleFields_EnsureDeletedValuesAreReturned(Jedis jedis) {
         jedis.hset(HASH, FIELD_1, VALUE_1);
         jedis.hset(HASH, FIELD_2, VALUE_2);
@@ -53,7 +54,7 @@ public class HGetDelOperationTest {
         assertThat(jedis.hget(HASH, FIELD_2)).isEqualTo(VALUE_2);
     }
 
-    @TestTemplate
+    @Test
     public void hGetDelWithNoFields(Jedis jedis) {
         jedis.hset(HASH, FIELD_1, VALUE_1);
         jedis.hset(HASH, FIELD_2, VALUE_2);
@@ -65,7 +66,7 @@ public class HGetDelOperationTest {
         assertThat(jedis.hgetAll(HASH)).containsExactlyInAnyOrderEntriesOf(Map.of(FIELD_1, VALUE_1, FIELD_2, VALUE_2, FIELD_3, VALUE_3));
     }
 
-    @TestTemplate
+    @Test
     public void hGetDelIgnoresFieldsArgCasing(Jedis jedis) {
         jedis.hset(HASH, FIELD_1, VALUE_1);
         jedis.hset(HASH, FIELD_2, VALUE_2);
@@ -80,7 +81,10 @@ public class HGetDelOperationTest {
         assertThat(jedis.hget(HASH, FIELD_2)).isEqualTo(VALUE_2);
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "HGETDEL with NOTFIELDS returns ERR syntax error."
+                    + " The expected reply explicitly identifies the missing FIELDS argument.")
     public void hGetDelReturnsErrorWhenFieldsArgIsIncorrect(Jedis jedis) {
         jedis.hset(HASH, FIELD_1, VALUE_1);
         jedis.hset(HASH, FIELD_2, VALUE_2);
@@ -95,7 +99,10 @@ public class HGetDelOperationTest {
         assertThat(jedis.hgetAll(HASH)).containsExactlyInAnyOrderEntriesOf(Map.of(FIELD_1, VALUE_1, FIELD_2, VALUE_2, FIELD_3, VALUE_3));
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "A non-numeric HGETDEL field count returns an integer-or-range error."
+                    + " The expected reply requires a positive field count.")
     public void hGetDelReturnsErrorWhenNumFieldsIsIncorrect(Jedis jedis) {
         jedis.hset(HASH, FIELD_1, VALUE_1);
         jedis.hset(HASH, FIELD_2, VALUE_2);
@@ -122,7 +129,7 @@ public class HGetDelOperationTest {
         assertThat(jedis.hgetAll(HASH)).containsExactlyInAnyOrderEntriesOf(Map.of(FIELD_1, VALUE_1, FIELD_2, VALUE_2, FIELD_3, VALUE_3));
     }
 
-    @TestTemplate
+    @Test
     public void hGetDelReturnsNilForFieldsThatDidNotExist(Jedis jedis) {
         jedis.hset(HASH, FIELD_1, VALUE_1);
         jedis.hset(HASH, FIELD_2, VALUE_2);
@@ -134,7 +141,7 @@ public class HGetDelOperationTest {
         assertThat(jedis.hget(HASH, FIELD_2)).isEqualTo(VALUE_2);
     }
 
-    @TestTemplate
+    @Test
     public void hGetDelDeletesEntireKeyIfAllFieldsAreDeleted(Jedis jedis) {
         jedis.hset(HASH, FIELD_1, VALUE_1);
         jedis.hset(HASH, FIELD_2, VALUE_2);
@@ -145,7 +152,7 @@ public class HGetDelOperationTest {
         assertThat(jedis.exists(HASH)).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void hGetDelPublishesKeyspaceNotifications(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         jedis.hset(HASH, FIELD_1, VALUE_1);
         jedis.hset(HASH, FIELD_2, VALUE_2);

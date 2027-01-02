@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ZRangeParams;
@@ -20,10 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * As with lists, emptying a container additionally reports a <em>generic</em>
  * {@code del}, and a command that changes nothing reports nothing.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class CollectionKeyspaceNotificationsTest {
 
-    @TestTemplate
+    @Test
     public void setMutationsPublishTheirEvents(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Es")) {
             jedis.sadd("myset", "a", "b", "c", "d");
@@ -45,7 +44,7 @@ public class CollectionKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void popWithAZeroCountPublishesNothing(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         //A pop of zero elements modifies nothing, so it is not reported
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Eszg")) {
@@ -61,7 +60,7 @@ public class CollectionKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void popOfAMissingKeyPublishesNothing(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Eszg")) {
             jedis.spop("nosuchset");
@@ -72,7 +71,7 @@ public class CollectionKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void setStoreCommandsPublishForTheDestination(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Es")) {
             jedis.sadd("s1", "a", "b");
@@ -90,7 +89,7 @@ public class CollectionKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void smovePublishesSremThenSadd(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Esg")) {
             jedis.sadd("src", "only");
@@ -109,7 +108,7 @@ public class CollectionKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void emptyingASetPublishesGenericDel(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Esg")) {
             jedis.sadd("e1", "only");
@@ -127,7 +126,7 @@ public class CollectionKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void sortedSetMutationsPublishTheirEvents(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Ez")) {
             jedis.zadd("myzset", 1, "a");
@@ -158,7 +157,7 @@ public class CollectionKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void sortedSetStoreAndPopCommandsPublishTheirEvents(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Ez")) {
             jedis.zadd("z1", 1, "a");
@@ -180,7 +179,7 @@ public class CollectionKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void hashMutationsPublishTheirEvents(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Eh")) {
             Map<String, String> fields = new LinkedHashMap<>();
@@ -207,7 +206,7 @@ public class CollectionKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void emptyingAHashOrSortedSetPublishesGenericDel(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Ehzg")) {
             jedis.hset("eh", "f", "v");

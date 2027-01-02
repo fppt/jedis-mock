@@ -2435,8 +2435,6 @@ start_server {tags {"zset"}} {
         }
     }
 
-    # ZRANDMEMBER is not implemented (and "ZRANDMEMBER with RESP3" also needs RESP3).
-    if 0 {
     foreach {type contents} "listpack {1 a 2 b 3 c} skiplist {1 a 2 b 3 [randstring 70 90 alpha]}" {
         set original_max_value [lindex [r config get zset-max-ziplist-value] 1]
         r config set zset-max-ziplist-value 10
@@ -2465,7 +2463,7 @@ start_server {tags {"zset"}} {
         assert_equal [llength $res] 3
         assert_equal [llength [lindex $res 1]] 1
         r hello 2
-    }
+    } undefined {resp3}
 
     test "ZRANDMEMBER count of 0 is handled correctly" {
         r zrandmember myzset 0
@@ -2494,10 +2492,7 @@ start_server {tags {"zset"}} {
     } {*0}
 
     r readraw 0
-    }
 
-    # ZRANDMEMBER is not implemented.
-    if 0 {
     foreach {type contents} "
         skiplist {1 a 2 b 3 c 4 d 5 e 6 f 7 g 7 h 9 i 10 [randstring 70 90 alpha]}
         listpack {1 a 2 b 3 c 4 d 5 e 6 f 7 g 7 h 9 i 10 j} " {
@@ -2594,11 +2589,13 @@ start_server {tags {"zset"}} {
                 # original set.
                 set res [r zrandmember myzset $size]
                 assert_equal [llength $res] $size
+                assert_equal $size [llength [lsort -unique $res]]
                 check_member $mydict $res
 
                 # again with WITHSCORES
                 set res [r zrandmember myzset $size withscores]
                 assert_equal [llength $res] [expr {$size * 2}]
+                assert_equal $size [dict size [dict create {*}$res]]
                 check_member_and_score $mydict $res
 
                 # 2) Check that eventually all the elements are returned.
@@ -2633,7 +2630,6 @@ start_server {tags {"zset"}} {
             }
         }
         r config set zset-max-ziplist-value $original_max_value
-    }
     }
 
     test {zset score double range} {

@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.resps.Tuple;
 
@@ -11,10 +10,10 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZincrBy {
 
-    @TestTemplate
+    @Test
     public void testIncrByToExistsValue(Jedis jedis) {
         String key = "mykey";
         double old_score = 10d;
@@ -33,7 +32,7 @@ public class TestZincrBy {
         assertThat(results.get(0).getScore()).isEqualTo(old_score + increment);
     }
 
-    @TestTemplate
+    @Test
     public void testIncrByToEmptyKey(Jedis jedis) {
         String key = "mykey";
         double increment = 10d;
@@ -49,7 +48,7 @@ public class TestZincrBy {
         assertThat(results.get(0).getScore()).isEqualTo(increment);
     }
 
-    @TestTemplate
+    @Test
     public void testIncrByInfinityIncrementAndScore(Jedis jedis) {
         String key = "mykey";
         Double plusInfIncrement = Double.POSITIVE_INFINITY;
@@ -78,7 +77,7 @@ public class TestZincrBy {
         assertThat(jedis.zincrby(key, 10d, value4)).isEqualTo(plusInfIncrement);
     }
 
-    @TestTemplate
+    @Test
     public void zincrbyDoesNotClearTtl(Jedis jedis) {
         String key = "mykey";
         jedis.zadd(key, 10d, "myvalue");

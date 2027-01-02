@@ -31,6 +31,10 @@ class SRem extends AbstractRedisOperation {
                 count++;
             }
         }
+        if (count > 0) {
+            //The set is mutated in place, so WATCHers have to be flagged explicitly
+            base().markKeyModified(key);
+        }
         if (set.isEmpty()) {
             base().deleteValue(key);
         }

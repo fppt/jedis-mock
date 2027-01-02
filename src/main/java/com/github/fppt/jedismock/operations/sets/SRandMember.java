@@ -1,70 +1,77 @@
 package com.github.fppt.jedismock.operations.sets;
 
+import com.github.fppt.jedismock.Utils;
 import com.github.fppt.jedismock.datastructures.RMSet;
+import com.github.fppt.jedismock.datastructures.RandomSampler;
 import com.github.fppt.jedismock.datastructures.Slice;
-import com.github.fppt.jedismock.exception.WrongValueTypeException;
 import com.github.fppt.jedismock.operations.AbstractRedisOperation;
 import com.github.fppt.jedismock.operations.RedisCommand;
 import com.github.fppt.jedismock.server.Response;
 import com.github.fppt.jedismock.storage.RedisBase;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
+import java.util.Random;
+import java.util.Set;
 
 @RedisCommand(value = "srandmember", arity = -2)
 public class SRandMember extends AbstractRedisOperation {
+    private static final String COUNT_OUT_OF_RANGE = "ERR value is out of range";
+
     public SRandMember(RedisBase base, List<Slice> params) {
         super(base, params);
     }
 
     @Override
     protected Slice response() {
-        RMSet set = base().getSet(params().get(0));
-        int number;
-        if (params().size() > 1) {
-            if (set == null) {
-                return Response.EMPTY_ARRAY;
-            }
-            int result;
-            String value = params().get(1).toString();
-            try {
-                result = Integer.parseInt(value);
-            } catch (NumberFormatException e) {
-                throw new WrongValueTypeException("ERR value is out of range");
-            }
-            number = result;
-        } else {
-            if (set == null) {
-                return Response.NULL;
-            }
-            number = 1;
+        List<Slice> arguments = params();
+        Slice key = arguments.get(0);
+        if (arguments.size() == 1) {
+            return singleMemberReply(members(key));
+        }
+        if (arguments.size() != 2) {
+            return Response.error("ERR syntax error");
         }
 
-        // TODO: more effective algorithms should be used here,
-        // avoiding conversion of set to list, shuffling all the elements etc.
-        List<Slice> list = new ArrayList<>(set.getStoredData());
-        if (number == 1) {
-            int index = ThreadLocalRandom.current().nextInt(list.size());
-            return params().size() > 1 ?
-                    Response.array(Response.bulkString(list.get(index))) :
-                    Response.bulkString(list.get(index));
-        } else if (number > 1) {
-            Collections.shuffle(list);
-            return Response.array(
-                    list.stream()
-                            .map(Response::bulkString)
-                            .limit(number)
-                            .collect(Collectors.toList()));
-        } else {
-            List<Slice> result =
-                    ThreadLocalRandom.current().ints(-number, 0, list.size())
-                            .mapToObj(list::get)
-                            .map(Response::bulkString)
-                            .collect(Collectors.toList());
-            return Response.array(result);
+        String value = arguments.get(1).toString();
+        long count = Utils.convertToLong(value);
+        if (count == Long.MIN_VALUE) {
+            return Response.error(COUNT_OUT_OF_RANGE);
         }
+        return countedReply(members(key), count);
+    }
+
+    private Set<Slice> members(Slice key) {
+        RMSet set = base().getSet(key);
+        return set == null ? Collections.emptySet() : set.getStoredData();
+    }
+
+    private Slice singleMemberReply(Set<Slice> members) {
+        if (members.isEmpty()) {
+            return Response.NULL;
+        }
+        Slice member = RandomSampler.sampleDistinct(members, 1, base().getRandom()).get(0);
+        return Response.bulkString(member);
+    }
+
+    private Slice countedReply(Set<Slice> members, long count) {
+        if (members.isEmpty() || count == 0) {
+            return Response.EMPTY_ARRAY;
+        }
+        if (count < -Integer.MAX_VALUE) {
+            return Response.error(COUNT_OUT_OF_RANGE);
+        }
+
+        Random random = base().getRandom();
+        List<Slice> sample;
+        if (count > 0) {
+            int sampleSize = (int) Math.min(count, members.size());
+            sample = RandomSampler.sampleDistinct(members, sampleSize, random);
+        } else {
+            int sampleSize = (int) -count;
+            sample = RandomSampler.sampleWithReplacement(members, sampleSize, random);
+        }
+        sample.replaceAll(Response::bulkString);
+        return Response.array(sample);
     }
 }

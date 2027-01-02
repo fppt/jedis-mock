@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.StreamEntryID;
@@ -19,10 +18,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code XREADGROUP}, {@code XCLAIM}, {@code XSETID}) are not supported at
  * all, so their events — {@code xgroup-create} and friends — are out of scope.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class StreamKeyspaceNotificationsTest {
 
-    @TestTemplate
+    @Test
     public void streamWritesPublishTheirEvents(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Et")) {
             jedis.xadd("st", new StreamEntryID(1, 1), Collections.singletonMap("f", "v"));
@@ -38,7 +37,7 @@ public class StreamKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void bothChannelFamiliesCarryStreamEvents(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "KEt")) {
             jedis.xadd("st", new StreamEntryID(1, 1), Collections.singletonMap("f", "v"));
@@ -49,7 +48,7 @@ public class StreamKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void addWithTrimmingPublishesAddThenTrim(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Et")) {
             jedis.xadd("st", new StreamEntryID(1, 1), Collections.singletonMap("f", "v"));
@@ -64,7 +63,7 @@ public class StreamKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void commandsThatChangeNothingAreSilent(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Et")) {
             jedis.xadd("st", new StreamEntryID(1, 1), Collections.singletonMap("f", "v"));

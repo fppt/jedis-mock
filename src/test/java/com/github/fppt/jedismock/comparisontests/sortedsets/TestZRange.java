@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ZRangeParams;
 import redis.clients.jedis.resps.Tuple;
@@ -18,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static redis.clients.jedis.params.ZRangeParams.zrangeByLexParams;
 import static redis.clients.jedis.params.ZRangeParams.zrangeParams;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZRange {
 
     private static final String ZSET_KEY = "myzset";
@@ -33,42 +32,42 @@ public class TestZRange {
         assertThat(jedis.zcount(ZSET_KEY, MIN_VALUE, MAX_VALUE)).isEqualTo(5L);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrange_EnsureItReturnsEverythingInRightOrderWithPlusMinusMaxInteger(Jedis jedis) {
         assertThat(jedis.zrange(ZSET_KEY, MIN_VALUE, MAX_VALUE)).containsExactly("cccc", "aaaa", "babb", "bbbb", "bcbb");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrange_EnsureItReturnsListInRightOrderWithPositiveRange(Jedis jedis) {
         assertThat(jedis.zrange(ZSET_KEY, 1, 3)).containsExactly("aaaa", "babb", "bbbb");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrange_EnsureItReturnsListInRightOrderWithNegativeRange(Jedis jedis) {
         assertThat(jedis.zrange(ZSET_KEY, -3, -1)).containsExactly("babb", "bbbb", "bcbb");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrange_EnsureItReturnsListInRightOrderWithNegativeStartAndPositiveEndRange(Jedis jedis) {
         assertThat(jedis.zrange(ZSET_KEY, -5, 2)).containsExactly("cccc", "aaaa", "babb");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrange_EnsureItReturnsListInRightOrderWithPositiveStartAndNegativeEndRange(Jedis jedis) {
         assertThat(jedis.zrange(ZSET_KEY, 1, -1)).containsExactly("aaaa", "babb", "bbbb", "bcbb");
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrange_EnsureItReturnsEmptyListWhenOutOfRangeStartIndex(Jedis jedis) {
         assertThat(jedis.zrange(ZSET_KEY, 6, -1)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrange_EnsureItReturnsEmptyListWhenOutOfRangeEndIndex(Jedis jedis) {
         assertThat(jedis.zrange(ZSET_KEY, 1, -6)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrange_EnsureItReturnsListInLexicographicOrderForSameScore(Jedis jedis) {
         jedis.zadd("foo", 42, "def");
         jedis.zadd("foo", 42, "abc");
@@ -76,7 +75,7 @@ public class TestZRange {
         assertThat(jedis.zrange("foo", zrangeParams(0, -1).rev())).containsExactly("def", "abc");
     }
 
-    @TestTemplate
+    @Test
     public void zRangeWorksSimilarToZRevRangeByScore(Jedis jedis) {
         jedis.zadd("foo", 1, "one");
         jedis.zadd("foo", 2, "two");
@@ -85,7 +84,7 @@ public class TestZRange {
         assertThat(list).containsExactly("three", "two", "one");
     }
 
-    @TestTemplate
+    @Test
     public void zRangeWorksWithDoubleInZAdd(Jedis jedis) {
         jedis.flushDB();
         jedis.zadd(ZSET_KEY, 3.14, "pi");
@@ -100,13 +99,13 @@ public class TestZRange {
         assertThat(result.get(2).getScore()).isEqualTo(3.14);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrange_EnsureItReturnsErrorWhenByLexAndWithscores(Jedis jedis) {
         assertThatThrownBy(() -> jedis.zrangeWithScores(ZSET_KEY, zrangeByLexParams("1", "-6")))
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrange_EnsureItReturnsErrorWhenLimitNotByLexNotByScore(Jedis jedis) {
         assertThatThrownBy(() -> jedis.zrange(ZSET_KEY, new ZRangeParams(1, -6).limit(1, 1)))
                 .isInstanceOf(RuntimeException.class);

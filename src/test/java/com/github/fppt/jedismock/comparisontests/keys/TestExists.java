@@ -1,16 +1,15 @@
 package com.github.fppt.jedismock.comparisontests.keys;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestExists {
-    @TestTemplate
+    @Test
     public void whenCreatingKeys_existsValuesUpdated(Jedis jedis) {
         jedis.set("foo", "bar");
         assertThat(jedis.exists("foo")).isTrue();
@@ -21,7 +20,7 @@ public class TestExists {
         assertThat(jedis.exists("bar")).isTrue();
     }
 
-    @TestTemplate
+    @Test
     public void multiExists(Jedis jedis) {
         jedis.set("a", "1");
         jedis.set("b", "2");
@@ -33,7 +32,7 @@ public class TestExists {
                 "wrong number of arguments for 'exists' command");
     }
 
-    @TestTemplate
+    @Test
     public void emptyExists(Jedis jedis) {
         assertThatThrownBy(() -> jedis.exists(new String[0])).hasMessageContaining(
                 "wrong number of arguments for 'exists' command");

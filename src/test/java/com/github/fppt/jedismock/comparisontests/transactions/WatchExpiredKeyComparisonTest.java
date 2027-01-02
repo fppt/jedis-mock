@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.transactions;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Transaction;
@@ -22,10 +21,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code EXEC} could no longer notice the key had expired and ran the
  * transaction instead of aborting it.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class WatchExpiredKeyComparisonTest {
 
-    @TestTemplate
+    @Test
     public void watchConsidersTouchedExpiredKeys(Jedis jedis) {
         jedis.del("x");
         jedis.set("x", "foo");

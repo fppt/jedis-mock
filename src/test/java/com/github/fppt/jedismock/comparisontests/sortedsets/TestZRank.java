@@ -1,19 +1,18 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.util.KeyValue;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZRank {
 
     private static final String ZSET_KEY = "myzset";
 
-    @TestTemplate
+    @Test
     public void testZRankGetFirstRank(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 2, "bbb");
         jedis.zadd(ZSET_KEY, 3, "ccc");
@@ -24,7 +23,7 @@ public class TestZRank {
         assertThat(jedis.zrank(ZSET_KEY, "aaa")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void testZRankGetAllRanks(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 10, "x");
         jedis.zadd(ZSET_KEY, 20, "y");
@@ -37,7 +36,7 @@ public class TestZRank {
         assertThat(jedis.zrank(ZSET_KEY, "foo")).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void testZRankWithScoreFractionalScore(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1.5, "a");
         jedis.zadd(ZSET_KEY, 2.25, "b");

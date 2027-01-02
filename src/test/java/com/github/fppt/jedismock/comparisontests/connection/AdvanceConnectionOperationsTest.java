@@ -1,17 +1,16 @@
 package com.github.fppt.jedismock.comparisontests.connection;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class AdvanceConnectionOperationsTest {
 
-    @TestTemplate
+    @Test
     public void whenChangingBetweenRedisDBS_EnsureChangesAreMutuallyExclusive(Jedis jedis) {
         String key1 = "k1";
         String key2 = "k2";

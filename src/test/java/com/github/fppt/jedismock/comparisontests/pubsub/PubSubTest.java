@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.pubsub;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.util.MockSubscriber;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.org.awaitility.Awaitility;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
@@ -19,7 +18,7 @@ import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class PubSubTest {
 
     static class TestSubscription implements AutoCloseable {
@@ -46,7 +45,7 @@ public class PubSubTest {
         }
     }
 
-    @TestTemplate
+    @Test
     void pubSubChannelsReturnsChannels(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscription foo = new TestSubscription(hostAndPort.getHost(), hostAndPort.getPort(), "foo");
              TestSubscription bar = new TestSubscription(hostAndPort.getHost(), hostAndPort.getPort(), "bar")) {
@@ -56,7 +55,7 @@ public class PubSubTest {
         }
     }
 
-    @TestTemplate
+    @Test
     void channelsWithNoSubscriptionDisappear(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscription ignore =
                      new TestSubscription(hostAndPort.getHost(), hostAndPort.getPort(), "foo")) {
@@ -68,7 +67,7 @@ public class PubSubTest {
     }
 
 
-    @TestTemplate
+    @Test
     void pubSubChannelsRespectsPattern(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (TestSubscription foo = new TestSubscription(hostAndPort.getHost(), hostAndPort.getPort(), "foo");
              TestSubscription bar = new TestSubscription(hostAndPort.getHost(), hostAndPort.getPort(), "bar")) {
@@ -77,7 +76,7 @@ public class PubSubTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void whenSubscribingToAChannelPublishedMessagesAreReceived(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         String channel = "normalbob";
         String message = "SUPERBOB";
@@ -92,7 +91,7 @@ public class PubSubTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void whenSubscribingToMultipleChannelsPublishedMessagesAreReceived(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         String message = "SUPERBOB";
 

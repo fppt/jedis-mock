@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.hashes;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.List;
@@ -11,28 +10,28 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class HKeysOperation {
 
-    @TestTemplate
+    @Test
     void hkeysUnknownKey(Jedis jedis) {
         Set<String> res = jedis.hkeys("foo");
         assertThat(res).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void hvalsUnknownKey(Jedis jedis) {
         List<String> res = jedis.hvals("foo");
         assertThat(res).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void hlenUnknownKey(Jedis jedis) {
         long hlen = jedis.hlen("foo");
         assertThat(hlen).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     void hGetAllUnknownKey(Jedis jedis) {
         Map<String, String> result = jedis.hgetAll("foo");
         assertThat(result).isEmpty();

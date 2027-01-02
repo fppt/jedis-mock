@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ZRangeParams;
 import redis.clients.jedis.resps.Tuple;
@@ -17,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static redis.clients.jedis.Protocol.Keyword.BYLEX;
 import static redis.clients.jedis.Protocol.Keyword.BYSCORE;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZRangeStore {
 
     private static final String ZSET_KEY = "myzset";
@@ -31,7 +30,7 @@ public class TestZRangeStore {
         jedis.zadd(ZSET_KEY, 4, "d");
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreBaseOK(Jedis jedis) {
         assertThat(jedis.zrangestore(ZSET_KEY_OUT, ZSET_KEY, new ZRangeParams(0, -1))).isEqualTo(4);
         List<Tuple> result = jedis.zrangeWithScores(ZSET_KEY_OUT, 0, -1);
@@ -43,7 +42,7 @@ public class TestZRangeStore {
         assertThat(result).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreRange(Jedis jedis) {
         assertThat(jedis.zrangestore(ZSET_KEY_OUT, ZSET_KEY, new ZRangeParams(1, 2))).isEqualTo(2);
         List<Tuple> result = jedis.zrangeWithScores(ZSET_KEY_OUT, 0, -1);
@@ -53,7 +52,7 @@ public class TestZRangeStore {
         assertThat(result).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreByLex(Jedis jedis) {
         assertThat(jedis.zrangestore(ZSET_KEY_OUT, ZSET_KEY, new ZRangeParams(BYLEX, "[b", "[c"))).isEqualTo(2);
         List<Tuple> result = jedis.zrangeWithScores(ZSET_KEY_OUT, 0, -1);
@@ -63,7 +62,7 @@ public class TestZRangeStore {
         assertThat(result).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreByLexAndRev(Jedis jedis) {
         assertThat(jedis.zrangestore(ZSET_KEY_OUT, ZSET_KEY, new ZRangeParams(BYLEX, "[c", "[b").rev())).isEqualTo(2);
         List<Tuple> result = jedis.zrangeWithScores(ZSET_KEY_OUT, 0, -1);
@@ -73,7 +72,7 @@ public class TestZRangeStore {
         assertThat(result).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreByScore(Jedis jedis) {
         assertThat(jedis.zrangestore(ZSET_KEY_OUT, ZSET_KEY, new ZRangeParams(BYSCORE, "0", "2.5"))).isEqualTo(2);
         List<Tuple> result = jedis.zrangeWithScores(ZSET_KEY_OUT, 0, -1);
@@ -83,7 +82,7 @@ public class TestZRangeStore {
         assertThat(result).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreByScoreAndRev(Jedis jedis) {
         assertThat(jedis.zrangestore(ZSET_KEY_OUT, ZSET_KEY, new ZRangeParams(BYSCORE, "2.5", "0").rev())).isEqualTo(2);
         List<Tuple> result = jedis.zrangeWithScores(ZSET_KEY_OUT, 0, -1);
@@ -93,7 +92,7 @@ public class TestZRangeStore {
         assertThat(result).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreByScoreAndLimit(Jedis jedis) {
         assertThat(jedis.zrangestore(ZSET_KEY_OUT, ZSET_KEY, new ZRangeParams(BYSCORE, "0", "5").limit(2, -1))).isEqualTo(2);
         List<Tuple> result = jedis.zrangeWithScores(ZSET_KEY_OUT, 0, -1);
@@ -103,7 +102,7 @@ public class TestZRangeStore {
         assertThat(result).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreByScoreAndRevAndLimit(Jedis jedis) {
         assertThat(jedis.zrangestore(ZSET_KEY_OUT, ZSET_KEY, new ZRangeParams(BYSCORE, "5", "0").rev().limit(0, 2))).isEqualTo(2);
         List<Tuple> result = jedis.zrangeWithScores(ZSET_KEY_OUT, 0, -1);
@@ -113,7 +112,7 @@ public class TestZRangeStore {
         assertThat(result).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreEmptyRange(Jedis jedis) {
         assertThat(jedis.zrangestore(ZSET_KEY_OUT, ZSET_KEY, new ZRangeParams(5, 6))).isEqualTo(0);
         assertThat(jedis.exists(ZSET_KEY_OUT)).isFalse();
@@ -125,7 +124,7 @@ public class TestZRangeStore {
         assertThat(jedis.exists(ZSET_KEY_OUT)).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreWrongTypeKey(Jedis jedis) {
         jedis.zadd(ZSET_KEY_OUT, 1, "a");
         jedis.set("foo", "bar");
@@ -135,20 +134,20 @@ public class TestZRangeStore {
         assertThat(jedis.zrange(ZSET_KEY_OUT, 0, -1)).containsExactly("a");
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreInvalidSyntax(Jedis jedis) {
         assertThatThrownBy(() -> jedis.zrangestore(ZSET_KEY_OUT, ZSET_KEY, new ZRangeParams(0, -1).limit(1, 2)))
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     public void testZRangeStoreFromNoExistKey(Jedis jedis) {
         jedis.zadd(ZSET_KEY_OUT, 2, "aaa");
         assertThat(jedis.zrangestore(ZSET_KEY_OUT, "noKey", new ZRangeParams(0, -1))).isEqualTo(0);
         assertThat(jedis.exists(ZSET_KEY_OUT)).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void zrangestoreClearsTtlOnDestination(Jedis jedis) {
         jedis.zadd(ZSET_KEY_OUT, 2, "old");
         jedis.expire(ZSET_KEY_OUT, 100L);

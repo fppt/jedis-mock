@@ -1,14 +1,13 @@
 package com.github.fppt.jedismock.comparisontests.keys;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestType {
     @BeforeEach
     void setUp(Jedis jedis) {
@@ -21,7 +20,7 @@ public class TestType {
         jedis.pfadd("hll", "foo");
     }
 
-    @TestTemplate
+    @Test
     void type(Jedis jedis) {
         assertThat(jedis.type("not.exists")).isEqualTo("none");
         assertThat(jedis.type("key")).isEqualTo("string");
@@ -33,7 +32,7 @@ public class TestType {
         assertThat(jedis.type("hll")).isEqualTo("string");
     }
 
-    @TestTemplate
+    @Test
     void typeRespectsTTL(Jedis jedis) throws InterruptedException {
         jedis.pexpire("key", 50);
         Thread.sleep(100);

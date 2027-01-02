@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ZParams;
 import redis.clients.jedis.resps.Tuple;
@@ -17,20 +16,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static redis.clients.jedis.params.ZParams.Aggregate.valueOf;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZUnionStore {
 
     private static final String ZSET_KEY_1 = "myzset";
     private static final String ZSET_KEY_2 = "ztmp";
     private static final String ZSET_KEY_OUT = "zout";
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreNotExistKeyToNotExistDest(Jedis jedis) {
         assertThat(jedis.zunionstore(ZSET_KEY_OUT, ZSET_KEY_1)).isEqualTo(0);
         assertThat(jedis.exists(ZSET_KEY_OUT)).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreWithEmptySet(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
@@ -39,7 +38,7 @@ public class TestZUnionStore {
         assertThat(results).contains(new Tuple("a", 1.0), new Tuple("b", 2.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreBaseUnion(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
@@ -52,7 +51,7 @@ public class TestZUnionStore {
         assertThat(results).contains(new Tuple("a", 1.0), new Tuple("b", 3.0), new Tuple("d", 3.0), new Tuple("c", 5.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreWithWeights(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
@@ -65,7 +64,7 @@ public class TestZUnionStore {
         assertThat(results).contains(new Tuple("a", 2.0), new Tuple("b", 7.0), new Tuple("d", 9.0), new Tuple("c", 12.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreWithRegularSetAndWeights(Jedis jedis) {
         jedis.sadd(ZSET_KEY_1, "a", "b", "c");
         jedis.zadd(ZSET_KEY_2, 1, "b");
@@ -76,7 +75,7 @@ public class TestZUnionStore {
         assertThat(results).contains(new Tuple("a", 2.0), new Tuple("b", 5.0), new Tuple("c", 8.0), new Tuple("d", 9.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreWithAggregateMin(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
@@ -90,7 +89,7 @@ public class TestZUnionStore {
         assertThat(results).contains(new Tuple("a", 1.0), new Tuple("b", 1.0), new Tuple("c", 2.0), new Tuple("d", 3.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreWithAggregateMax(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
@@ -104,7 +103,7 @@ public class TestZUnionStore {
         assertThat(results).contains(new Tuple("a", 1.0), new Tuple("b", 2.0), new Tuple("c", 3.0), new Tuple("d", 3.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreWithAggregateSum(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
@@ -121,7 +120,7 @@ public class TestZUnionStore {
         assertThat(jedis.zrangeWithScores(ZSET_KEY_OUT, 0, -1)).isEqualTo(results);
     }
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreWithInfScores(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, Double.POSITIVE_INFINITY, "a");
         jedis.zadd(ZSET_KEY_2, Double.POSITIVE_INFINITY, "a");
@@ -144,7 +143,7 @@ public class TestZUnionStore {
         assertThat(jedis.zscore(ZSET_KEY_OUT, "a")).isEqualTo(NEGATIVE_INFINITY);
     }
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreWithNanScores(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_2, 1, "a");
@@ -153,7 +152,7 @@ public class TestZUnionStore {
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     public void testZUnionStoreNotCreateNaNScores(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, Double.NEGATIVE_INFINITY, "a");
 
@@ -170,7 +169,7 @@ public class TestZUnionStore {
         assertThat(results.get(0)).isEqualTo(new Tuple("a", POSITIVE_INFINITY));
     }
 
-    @TestTemplate
+    @Test
     public void zunionstoreClearsTtlOnDestination(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_OUT, 1, "old");
@@ -181,7 +180,7 @@ public class TestZUnionStore {
         assertThat(jedis.ttl(ZSET_KEY_OUT)).isEqualTo(-1);
     }
 
-    @TestTemplate
+    @Test
     public void zunionstoreIntoOneOfTheSources(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");

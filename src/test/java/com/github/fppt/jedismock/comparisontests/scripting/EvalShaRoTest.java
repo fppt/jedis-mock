@@ -1,10 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.scripting;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.operations.scripting.Script;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 import redis.clients.jedis.exceptions.JedisDataException;
@@ -12,10 +12,11 @@ import redis.clients.jedis.exceptions.JedisNoScriptException;
 
 import java.util.List;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 class EvalShaRoTest {
 
     @BeforeEach
@@ -24,7 +25,7 @@ class EvalShaRoTest {
         jedis.scriptFlush();
     }
 
-    @TestTemplate
+    @Test
     void worksWithLowercaseAndUppercaseSha(Jedis jedis) {
         jedis.set("mykey", "myval");
         String script = "return redis.call('get', KEYS[1])";
@@ -34,20 +35,26 @@ class EvalShaRoTest {
         assertThat(jedis.evalshaReadonly(sha.toUpperCase(), List.of("mykey"), List.of())).isEqualTo("myval");
     }
 
-    @TestTemplate
+    @Test
     void worksAfterScriptLoad(Jedis jedis) {
         String sha = jedis.scriptLoad("return 'Hello, ' .. ARGV[1] .. '!'");
         assertThat(jedis.evalshaReadonly(sha, List.of(), List.of("world"))).isEqualTo("Hello, world!");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "An unknown SHA returns 'NOSCRIPT No matching script.'."
+                    + " The expected reply also says 'Please use EVAL.'.")
     void unknownShaGivesNoScriptError(Jedis jedis) {
         assertThatThrownBy(() -> jedis.evalshaReadonly("abc", List.of(), List.of()))
                 .isInstanceOf(JedisNoScriptException.class)
                 .hasMessage("NOSCRIPT No matching script. Please use EVAL.");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "EVALSHA_RO rejects the write and reports @user_script:1."
+                    + " The expected error includes the script SHA.")
     void cannotRunWriteCommands(Jedis jedis) {
         String sha = jedis.scriptLoad("return redis.call('set', KEYS[1], 'v')");
         assertThatThrownBy(() -> jedis.evalshaReadonly(sha, List.of("x"), List.of()))
@@ -59,7 +66,7 @@ class EvalShaRoTest {
         assertThat(jedis.get("x")).isEqualTo("v");
     }
 
-    @TestTemplate
+    @Test
     void arityIsValidated(Jedis jedis) {
         assertThatThrownBy(() -> jedis.sendCommand(Protocol.Command.EVALSHA_RO, "abc"))
                 .isInstanceOf(JedisDataException.class)

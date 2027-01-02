@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.params.ZRangeParams;
 import redis.clients.jedis.resps.Tuple;
@@ -14,18 +13,18 @@ import static java.lang.Double.MIN_VALUE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static redis.clients.jedis.params.ZRangeParams.zrangeByScoreParams;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZRangeWithByScoreArg {
 
     private static final String ZSET_KEY = "myzset";
 
-    @TestTemplate
+    @Test
     public void whenUsingZrangeByScore_EnsureItReturnsEmptySetForNonDefinedKey(Jedis jedis) {
         assertThat(jedis.zrange(ZSET_KEY, zrangeByScoreParams(MIN_VALUE, MAX_VALUE))).isEmpty();
         assertThat(jedis.zrange(ZSET_KEY + " WITHSCORES", zrangeByScoreParams(MIN_VALUE, MAX_VALUE))).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrangeByScore_EnsureItReturnsEverythingWithPlusMinusInfinity(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "one");
         jedis.zadd(ZSET_KEY, 1, "two");
@@ -36,7 +35,7 @@ public class TestZRangeWithByScoreArg {
                 .contains(new Tuple("one", 1.), new Tuple("two", 1.), new Tuple("three", 1.));
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingZrangeByScore_EnsureItReturnsSetWhenLowestAndHighestScoresSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -54,7 +53,7 @@ public class TestZRangeWithByScoreArg {
 
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItReturnsValueWhenIntervalSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -70,7 +69,7 @@ public class TestZRangeWithByScoreArg {
 
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItDoesNotReturnValueWhenExclusiveIntervalSpecified(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -83,7 +82,7 @@ public class TestZRangeWithByScoreArg {
         assertThat(jedis.zrangeWithScores(ZSET_KEY, zrangeByScoreParams(MIN_VALUE, 1.99))).containsExactly(new Tuple("one", 1.));
     }
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItReturnsValuesAccordingToSpecifiedInterval(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, 1, "one");
@@ -107,7 +106,7 @@ public class TestZRangeWithByScoreArg {
     }
 
 
-    @TestTemplate
+    @Test
     public void whenUsingzrangeByScore_EnsureItReturnsValuesAccordingToSpecifiedIntervalWithNegative(Jedis jedis) {
         // given
         jedis.zadd(ZSET_KEY, -2, "minustwo");

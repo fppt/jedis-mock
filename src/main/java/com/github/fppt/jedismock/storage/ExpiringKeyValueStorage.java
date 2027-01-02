@@ -6,8 +6,11 @@ import com.github.fppt.jedismock.datastructures.Slice;
 
 import java.time.Clock;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -65,11 +68,30 @@ public class ExpiringKeyValueStorage extends ExpiringStorage {
         return values;
     }
 
+    Iterator<Slice> liveKeys() {
+        Iterator<Map.Entry<Slice, RMDataStructure>> entries = values.entrySet().iterator();
+        return Spliterators.iterator(new Spliterators.AbstractSpliterator<Slice>(values.size(), Spliterator.DISTINCT) {
+            @Override
+            public boolean tryAdvance(Consumer<? super Slice> action) {
+                while (entries.hasNext()) {
+                    Map.Entry<Slice, RMDataStructure> entry = entries.next();
+                    Slice key = entry.getKey();
+                    if (isKeyOutdated(key)) {
+                        deleteExpiredEntry(key, entries);
+                    } else if (hasLiveValue(entry.getValue())) {
+                        action.accept(key);
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
+    }
+
     @Override
     public void delete(Slice key) {
-        keyChangeNotifier.accept(key);
-        super.delete(key);
-        values().remove(key);
+        clearKeyMetadata(key);
+        values.remove(key);
     }
 
     @Override
@@ -239,5 +261,20 @@ public class ExpiringKeyValueStorage extends ExpiringStorage {
             return Slice.create("none");
         }
         return Slice.create(valueByKey.getTypeName());
+    }
+
+    private void deleteExpiredEntry(Slice key, Iterator<?> entries) {
+        clearKeyMetadata(key);
+        entries.remove();
+        eventPublisher.accept(KeyspaceEvent.EXPIRED, key);
+    }
+
+    private boolean hasLiveValue(RMDataStructure value) {
+        return !(value instanceof RMHash) || ((RMHash) value).hasLiveFields();
+    }
+
+    private void clearKeyMetadata(Slice key) {
+        keyChangeNotifier.accept(key);
+        super.delete(key);
     }
 }

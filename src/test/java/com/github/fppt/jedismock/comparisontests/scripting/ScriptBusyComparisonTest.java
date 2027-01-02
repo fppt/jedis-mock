@@ -1,10 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.scripting;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
 import com.github.fppt.jedismock.comparisontests.TestErrorMessages;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -31,10 +32,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * guard turns the old blocking behaviour into a clean failure ("deadlock")
  * instead of a hung suite.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class ScriptBusyComparisonTest {
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "PING during a running script replies BUSY Valkey. The expected BUSY reply identifies Redis.")
     public void busyScriptRejectsOtherClientsWithBusyError(Jedis jedis, HostAndPort hostAndPort) {
         // Lower the busy threshold so the script is flagged busy quickly.
         jedis.configSet("lua-time-limit", "100");

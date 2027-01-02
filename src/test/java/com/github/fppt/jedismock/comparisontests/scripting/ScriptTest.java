@@ -1,16 +1,15 @@
 package com.github.fppt.jedismock.comparisontests.scripting;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 class ScriptTest {
 
-    @TestTemplate
+    @Test
     public void loadTest(Jedis jedis) {
         String sha = jedis.scriptLoad("return 'Hello'");
         assertThat(sha.toLowerCase()).isEqualTo(sha);
@@ -18,7 +17,7 @@ class ScriptTest {
         assertThat(jedis.scriptExists(sha)).isTrue();
     }
 
-    @TestTemplate
+    @Test
     public void loadParametrizedTest(Jedis jedis) {
         String sha = jedis.scriptLoad("return ARGV[1]");
         String supposedReturn = "Hello, scripting!";
@@ -27,7 +26,7 @@ class ScriptTest {
         assertThat(jedis.scriptExists(sha)).isTrue();
     }
 
-    @TestTemplate
+    @Test
     public void scriptFlushRemovesScripts(Jedis jedis) {
         String s1 = jedis.scriptLoad("return 1");
         String s2 = jedis.scriptLoad("return 2");

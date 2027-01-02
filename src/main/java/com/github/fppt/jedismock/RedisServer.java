@@ -20,14 +20,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 
 /**
  * Created by Xiaolu on 2015/4/18.
@@ -59,6 +62,7 @@ public class RedisServer {
     private volatile ExecutorService singleThreadPool;
     private volatile RedisServiceJob service;
     private volatile Clock clock = Clock.systemDefaultZone();
+    private volatile Supplier<Random> randomSupplier = ThreadLocalRandom::current;
     private volatile ServiceOptions options = ServiceOptions.defaultOptions();
     private volatile Future<Void> serviceFinalization;
 
@@ -97,6 +101,39 @@ public class RedisServer {
 
     public RedisServer setClock(Clock clock) {
         this.clock = Objects.requireNonNull(clock);
+        return this;
+    }
+
+    /**
+     * Sets the generator used by the commands returning random elements
+     * (SPOP, SRANDMEMBER, HRANDFIELD, ZRANDMEMBER, RANDOMKEY). Pass a seeded
+     * {@link Random} to make their results reproducible. The generator is
+     * shared by all the connections, so it must be thread-safe (as
+     * {@link Random} itself is). By default, {@link ThreadLocalRandom} is used.
+     *
+     * @param random the generator to use for the subsequent commands
+     * @return this server
+     */
+    public RedisServer setRandom(Random random) {
+        Objects.requireNonNull(random);
+        if (random instanceof ThreadLocalRandom) {
+            return setRandomSupplier(ThreadLocalRandom::current);
+        }
+        return setRandomSupplier(() -> random);
+    }
+
+    /**
+     * Same as {@link #setRandom(Random)}, for generators that cannot be shared
+     * between threads, such as {@link ThreadLocalRandom}.
+     *
+     * @param randomSupplier is asked for a generator by each random command,
+     *                       on the thread that executes the command
+     * @return this server
+     */
+    public RedisServer setRandomSupplier(Supplier<Random> randomSupplier) {
+        synchronized (redisBases) {
+            this.randomSupplier = Objects.requireNonNull(randomSupplier);
+        }
         return this;
     }
 
@@ -263,6 +300,10 @@ public class RedisServer {
 
     public Clock getClock() {
         return clock;
+    }
+
+    Random getRandom() {
+        return randomSupplier.get();
     }
 
     private final class RedisServiceJob implements Callable<Void> {

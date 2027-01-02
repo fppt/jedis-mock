@@ -1,17 +1,16 @@
 package com.github.fppt.jedismock.comparisontests.lists;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class LSetTest {
     private static final String key = "lset_list_key";
     @BeforeEach
@@ -19,21 +18,21 @@ public class LSetTest {
         jedis.rpush(key, "1", "2", "3");
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Change element")
     public void whenUsingLSet_EnsureElementIsSet(Jedis jedis) {
         jedis.lset(key, 1, "5");
         assertThat(jedis.lindex(key, 1)).isEqualTo("5");
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Change element by negative index")
     public void whenUsingLSet_EnsureNegativeIndexWorks(Jedis jedis) {
         jedis.lset(key, -2, "5");
         assertThat(jedis.lindex(key, 1)).isEqualTo("5");
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Check index out of bound returns error")
     public void whenUsingLSet_EnsureErrorOnIndexOutOfBounds(Jedis jedis) {
         assertThatThrownBy(() -> jedis.lset(key, 10, "5"))
@@ -44,7 +43,7 @@ public class LSetTest {
                 .hasMessage("ERR index out of range");
     }
 
-    @TestTemplate
+    @Test
     @DisplayName("Check error on non existing key")
     public void whenUsingLSet_EnsureErrorOnNonExistingKey(Jedis jedis) {
         jedis.del(key);

@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.resps.Tuple;
 
@@ -14,18 +13,18 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZDiff {
 
     private static final String ZSET_KEY_1 = "myzset";
     private static final String ZSET_KEY_2 = "ztmp";
 
-    @TestTemplate
+    @Test
     public void testZDiffNotExistKeyToNotExistDest(Jedis jedis) {
         assertThat(jedis.zdiff(ZSET_KEY_1)).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void testZDiffWithEmptySet(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "a");
         jedis.zadd(ZSET_KEY_1, 2, "b");
@@ -33,7 +32,7 @@ public class TestZDiff {
         assertThat(results).containsExactly(new Tuple("a", 1.0), new Tuple("b", 2.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZDiffBase(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 1, "1");
         jedis.zadd(ZSET_KEY_1, 2, "2");
@@ -115,7 +114,7 @@ public class TestZDiff {
         return output.toString();
     }
 
-    @TestTemplate
+    @Test
     public void testZDiffStress(Jedis jedis) {
         for (int j = 0; j < 100; j++) {
             Map<String, String> s = new HashMap<>();
@@ -141,7 +140,7 @@ public class TestZDiff {
         }
     }
 
-    @TestTemplate
+    @Test
     public void testZDiffWithScoresFractionalScores(Jedis jedis) {
         jedis.zadd("zfrac1", 1.5, "a");
         jedis.zadd("zfrac1", -0.5, "b");

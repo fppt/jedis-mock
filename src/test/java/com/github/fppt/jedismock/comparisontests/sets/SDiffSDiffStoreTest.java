@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.Arrays;
@@ -12,10 +11,10 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class SDiffSDiffStoreTest {
 
-    @TestTemplate
+    @Test
     public void sDiffTwoSetsTest(Jedis jedis) {
         String key1 = "set1";
         String key2 = "set2";
@@ -33,7 +32,7 @@ public class SDiffSDiffStoreTest {
         assertThat(result).containsExactlyElementsOf(expectedDifference);
     }
 
-    @TestTemplate
+    @Test
     public void sDiffThreeSetsTest(Jedis jedis) {
         String key1 = "set1";
         String key2 = "set2";
@@ -54,7 +53,7 @@ public class SDiffSDiffStoreTest {
         assertThat(result).containsExactlyElementsOf(expectedDifference);
     }
 
-    @TestTemplate
+    @Test
     public void sDiffStoreTest(Jedis jedis) {
         String key1 = "set1";
         String key2 = "set2";
@@ -76,7 +75,7 @@ public class SDiffSDiffStoreTest {
     }
 
 
-    @TestTemplate
+    @Test
     public void deletesDestinationIfResultIsEmpty(Jedis jedis) {
         jedis.sadd("dest", "a", "b");
         jedis.sadd("src", "c");
@@ -86,7 +85,7 @@ public class SDiffSDiffStoreTest {
         assertThat(jedis.exists("dest")).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void sdiffstoreClearsTtlOnDestination(Jedis jedis) {
         jedis.sadd("set1", "a", "b");
         jedis.sadd("set2", "b");

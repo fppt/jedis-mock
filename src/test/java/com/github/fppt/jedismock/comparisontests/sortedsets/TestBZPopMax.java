@@ -1,21 +1,20 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.resps.Tuple;
 import redis.clients.jedis.util.KeyValue;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestBZPopMax {
 
     private static final String ZSET_KEY_1 = "myzset";
     private static final String ZSET_KEY_2 = "ztmp";
 
-    @TestTemplate
+    @Test
     public void testBZPopMaxFromSingleExistingSortedSet(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 0, "a");
         jedis.zadd(ZSET_KEY_1, 1, "b");
@@ -26,7 +25,7 @@ public class TestBZPopMax {
         assertThat(result).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testBZPopMaxFromMultiplyExistingSortedSet(Jedis jedis) {
         jedis.zadd(ZSET_KEY_1, 0, "a");
         jedis.zadd(ZSET_KEY_1, 1, "b");
@@ -41,7 +40,7 @@ public class TestBZPopMax {
         assertThat(result).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testBZPopMaxFromEmptySortedSetAndTimeOut(Jedis jedis) {
         long timeout = 1;
         long startTime = System.nanoTime();

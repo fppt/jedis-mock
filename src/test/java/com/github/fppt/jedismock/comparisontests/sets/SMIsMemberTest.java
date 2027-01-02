@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -11,40 +10,40 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class SMIsMemberTest {
 
-    @TestTemplate
+    @Test
     public void simpleCase(Jedis jedis) {
         jedis.sadd("myset", "one");
         assertThat(jedis.smismember("myset", "one", "notamemeber")).containsExactly(true, false);
     }
 
-    @TestTemplate
+    @Test
     public void whenElementsExist_EnsureReturnsTrue(Jedis jedis) {
         jedis.sadd("set", "a", "b", "c");
         assertThat(jedis.smismember("set", "a", "b", "c")).containsExactly(true, true, true);
     }
 
-    @TestTemplate
+    @Test
     public void whenElementsDoNotExist_EnsureReturnsFalse(Jedis jedis) {
         jedis.sadd("set", "a", "b", "c");
         assertThat(jedis.smismember("set", "d", "e", "f")).containsExactly(false, false, false);
     }
 
-    @TestTemplate
+    @Test
     public void whenSetDoesNotExist_EnsureReturnsFalse(Jedis jedis) {
         assertThat(jedis.smismember("otherSet", "a", "b", "f")).containsExactly(false, false, false);
     }
 
-    @TestTemplate
+    @Test
     public void whenMissingArguments_EnsureThrowsException(Jedis jedis) {
         jedis.sadd("set", "a");
         assertThatThrownBy(() -> jedis.smismember("set"))
                 .isInstanceOf(JedisDataException.class);
     }
 
-    @TestTemplate
+    @Test
     public void stressTest(Jedis jedis) {
         jedis.sadd(
                 "set",

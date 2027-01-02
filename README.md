@@ -14,7 +14,7 @@ When used as a mock, it allows you to test behaviour dependent on Redis/Valkey w
 
 By no means is it intended for production use: e. g. the string value of a single key is modelled by `byte[]` and hence cannot
 exceed 2 GB, this project has never been tuned for performance or memory footprint, and it doesn't provide disk persistence. What it does provide instead
-are white-box testing capabilities, such as a [command interceptor](#interceptor) and [clock injection](#clockinjection).
+are white-box testing capabilities, such as a [command interceptor](#interceptor), [clock injection](#clockinjection) and [random generator injection](#randominjection).
 
 [List of currently supported Redis operations](supported_operations.md).
 
@@ -27,6 +27,7 @@ encourages developers to write more tests and run them more often.
 * While Redis running in TestContainers is a "black box", Jedis-Mock facilitates "white box" testing: we can verify what was actually called and interfere with the reply via a [command interceptor](#interceptor).
 * With Jedis-Mock in [cluster emulation mode](#cluster), one can use cluster connection APIs (e. g. `JedisCluster`) without spinning up 3 instances of Redis.
 * Using [clock injection](#clockinjection), we can "fast forward" and avoid waiting before keys expiration, or, on the contrary, "freeze time" and be guaranteed that keys are not expired before the end of the test scenario.   
+* Using [random generator injection](#randominjection), we can make the outcome of `SPOP`, `SRANDMEMBER` and other random commands reproducible.
 * If you wish, you can use Jedis-Mock *together* with TestContainers, delegating command execution 
   to a real Redis instance, intercepting some of the calls when needed.
 
@@ -35,7 +36,7 @@ We employ two practices to achieve maximum compatibility with Redis:
 
 1. Comparison testing: All tests for Jedis-Mock are executed twice—once against the mock and once against a real Redis instance running in TestContainers. This approach ensures that our tests for Jedis-Mock include accurate assertions.
 
-2. Execution of native Redis tests: We continuously expand the suite of native Redis tests that are successfully executed against Jedis-Mock. These tests are the ones employed for regression testing of Redis itself. You can explore the specific tests being executed [here](.github/workflows/native-tests.yml).
+2. Execution of native Valkey tests: We continuously expand the suite of native [Valkey](https://github.com/valkey-io/valkey/tree/unstable/tests) tests that are successfully executed against Jedis-Mock. These tests are the ones employed for regression testing of Valkey itself. You can explore the specific tests being executed [here](.github/workflows/native-tests.yml).
 
 However, the primary objective of a test mock is not to be a bug-to-bug compatible reimplementation, but to expose errors in the code being tested. Therefore, it is acceptable for a mock to fail more frequently than a real system and be more restrictive.
 
@@ -243,6 +244,47 @@ Thread.sleep(1600);
 assertThat(jedis.exists("key1")).isFalse();
 ```
 :warning: Setting time in the past does not "magically revive" the keys that have already been expired, although it provides extra time before the expiration of the keys still present in the database. Also, clock injection does not change the semantics of waiting operations: e.g. `BLPOP mylist 10` will be waiting for the period of 10 seconds regardless of the changes in the injected clock.
+
+## <a name="randominjection">Random generator injection</a>
+
+Commands that return random elements (`SPOP`, `SRANDMEMBER`, `HRANDFIELD`, `ZRANDMEMBER` and `RANDOMKEY`) take their randomness from a [`java.util.Random`](https://docs.oracle.com/javase/8/docs/api/java/util/Random.html) which can be injected via `setRandom` method on `RedisServer`. By default, `ThreadLocalRandom` is used, so the results differ from run to run. Like `setClock`, `setRandom` is a thread-safe method which can be called as needed from any place of the code, before or after the server is started.
+
+### Making a test reproducible
+
+With a seeded generator, the same sequence of commands over the same data yields the same results on every run:
+
+```java
+RedisServer server = RedisServer
+        .newRedisServer()
+        .setRandom(new Random(42))
+        .start();
+```
+
+### Replaying a random sequence
+
+Set the same seed again to get the same "random" results once more:
+
+```java
+jedis.sadd("deck", "ace", "king", "queen", "jack", "ten");
+
+server.setRandom(new Random(42));
+List<String> hand = jedis.srandmember("deck", 2);
+List<String> rolls = jedis.srandmember("deck", -10);
+
+server.setRandom(new Random(42));
+assertThat(jedis.srandmember("deck", 2)).isEqualTo(hand);
+assertThat(jedis.srandmember("deck", -10)).isEqualTo(rolls);
+```
+
+### Going back to non-deterministic behaviour
+
+`setRandomSupplier` accepts a supplier which is asked for a generator each time a random command is executed. Use it for generators that are bound to a thread:
+
+```java
+server.setRandomSupplier(ThreadLocalRandom::current);
+```
+
+:warning: A single generator is shared by all the connections and databases of the server, so the results are reproducible only when the commands arrive in the same order: do not expect this from clients running concurrently. Which elements are returned for a given seed is not a part of the contract: it differs from what real Redis returns and may change between Jedis-Mock versions, so assert on the properties of the result rather than on hardcoded values.
 
 ## `CONFIG GET` / `CONFIG SET`
 

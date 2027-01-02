@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.HashMap;
@@ -12,7 +11,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZLexCount {
 
     private static final String ZSET_KEY = "myzset";
@@ -33,59 +32,59 @@ public class TestZLexCount {
         assertThat(result).isEqualTo(9L);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountNonExistingKey(Jedis jedis) {
         assertThat(jedis.zlexcount("nosuchkey", "-", "+")).isEqualTo(0);
         assertThat(jedis.zlexcount("nosuchkey", "[a", "(b")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountAllElements(Jedis jedis) {
         assertThat(jedis.zlexcount(ZSET_KEY, "-", "+")).isEqualTo(9);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountNoneElements(Jedis jedis) {
         assertThat(jedis.zlexcount(ZSET_KEY, "+", "-")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountStartPositiveInfinite(Jedis jedis) {
         assertThat(jedis.zlexcount(ZSET_KEY, "+", "[c")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountFinishNegativeInfinite(Jedis jedis) {
         assertThat(jedis.zlexcount(ZSET_KEY, "[c", "-")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountIncludeTwoBounds(Jedis jedis) {
         assertThat(jedis.zlexcount(ZSET_KEY, "[bar", "[foo")).isEqualTo(5);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountIncludeStartBound(Jedis jedis) {
         assertThat(jedis.zlexcount(ZSET_KEY, "[bar", "(foo")).isEqualTo(4);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountIncludeFinishBound(Jedis jedis) {
         assertThat(jedis.zlexcount(ZSET_KEY, "(bar", "[foo")).isEqualTo(4);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountNotIncludeBounds(Jedis jedis) {
         assertThat(jedis.zlexcount(ZSET_KEY, "(bar", "(foo")).isEqualTo(3);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountErrorMinValue(Jedis jedis) {
         assertThatThrownBy(() -> jedis.zlexcount(ZSET_KEY, "bar", "(foo"))
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     public void testZLexCountErrorMaxValue(Jedis jedis) {
         assertThatThrownBy(() -> jedis.zlexcount(ZSET_KEY, "(bar", "foo"))
                 .isInstanceOf(RuntimeException.class);

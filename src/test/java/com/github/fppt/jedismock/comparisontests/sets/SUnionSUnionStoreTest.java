@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.Arrays;
@@ -12,10 +11,10 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class SUnionSUnionStoreTest {
 
-    @TestTemplate
+    @Test
     public void sUnionTest(Jedis jedis) {
         String key1 = "set1";
         String key2 = "set2";
@@ -36,7 +35,7 @@ public class SUnionSUnionStoreTest {
         assertThat(result).containsExactlyElementsOf(expectedUnion);
     }
 
-    @TestTemplate
+    @Test
     public void sUnionStoreTest(Jedis jedis) {
         String key1 = "set1";
         String key2 = "set2";
@@ -60,7 +59,7 @@ public class SUnionSUnionStoreTest {
         assertThat(jedis.smembers(destination)).isEqualTo(expectedUnion);
     }
 
-    @TestTemplate
+    @Test
     public void deletesDestinationIfResultIsEmpty(Jedis jedis) {
         jedis.sadd("dest", "a", "b");
         assertThat(jedis.exists("dest")).isTrue();
@@ -68,7 +67,7 @@ public class SUnionSUnionStoreTest {
         assertThat(jedis.exists("dest")).isFalse();
     }
 
-    @TestTemplate
+    @Test
     public void sunionstoreClearsTtlOnDestination(Jedis jedis) {
         jedis.sadd("set1", "a", "b");
         jedis.sadd("dest", "old");

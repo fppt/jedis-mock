@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.notifications;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.StreamEntryID;
@@ -17,10 +16,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code new} event the first time a key comes into existence, whatever its
  * type. Unlike the other classes it is not covered by the {@code A} alias.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class NewKeyKeyspaceNotificationsTest {
 
-    @TestTemplate
+    @Test
     public void everyTypeOfCreationPublishesNewOnce(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "En")) {
             jedis.set("k1", "v");
@@ -45,7 +44,7 @@ public class NewKeyKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void newIsPublishedBeforeTheTypeEvent(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "E$n")) {
             jedis.set("k", "v");
@@ -58,7 +57,7 @@ public class NewKeyKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void recreatingAKeyPublishesNewAgain(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "En")) {
             jedis.set("k", "v");
@@ -71,7 +70,7 @@ public class NewKeyKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void overwritingAnExpiredKeyPublishesExpiredThenNew(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         //A write that finds the key already expired must first report the
         //expiry, and then treat the write as a creation
@@ -91,7 +90,7 @@ public class NewKeyKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void writingAFieldOfAnExpiredHashPublishesExpiredThenNew(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "Ehnx")) {
             jedis.hset("h", "f", "v");
@@ -109,7 +108,7 @@ public class NewKeyKeyspaceNotificationsTest {
         }
     }
 
-    @TestTemplate
+    @Test
     public void newKeyClassIsNotPartOfTheAllAlias(Jedis jedis, HostAndPort hostAndPort) throws Exception {
         //'A' covers every class except K, E, n and m, so 'new' stays silent
         try (NotificationCollector events = collectorFor(jedis, hostAndPort, "EA")) {

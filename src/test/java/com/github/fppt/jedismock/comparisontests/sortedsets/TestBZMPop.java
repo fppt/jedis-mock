@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Transaction;
@@ -26,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import static redis.clients.jedis.args.SortedSetOption.MIN;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestBZMPop {
 
     private ExecutorService blockingThread;
@@ -41,12 +40,12 @@ public class TestBZMPop {
         blockingThread = Executors.newFixedThreadPool(4);
     }
 
-    @TestTemplate
+    @Test
     public void testBZMPopKeyNotExist(Jedis jedis) {
         assertThat(jedis.bzmpop(1, MIN, "aaa")).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void testBZMPopFromOneKey(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 1, "one");
         jedis.zadd(ZSET_KEY, 2, "two");
@@ -58,7 +57,7 @@ public class TestBZMPop {
         assertThat(jedis.zrangeWithScores(ZSET_KEY, 0, -1)).isEqualTo(tupleList);
     }
 
-    @TestTemplate
+    @Test
     public void testBZMPopWithSingleExistZSet(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 0, "a");
         jedis.zadd(ZSET_KEY, 1, "b");
@@ -68,14 +67,14 @@ public class TestBZMPop {
         assertThat(jedis.bzmpop(5, SortedSetOption.MIN, ZSET_KEY)).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testBZMPopNegativeCount(Jedis jedis) {
         assertThatThrownBy(() ->
                 jedis.bzmpop(1, MIN, -1, "aaa"))
                 .isInstanceOf(RuntimeException.class);
     }
 
-    @TestTemplate
+    @Test
     public void testBZMPopEnsureItTimeout(Jedis jedis) throws ExecutionException, InterruptedException {
         String key1 = "qwe";
         String key2 = "asd";
@@ -106,7 +105,7 @@ public class TestBZMPop {
         future2.get();
     }
 
-    @TestTemplate
+    @Test
     public void testBZMPopNotAwake(Jedis jedis) throws ExecutionException, InterruptedException {
         Future<?> future = blockingThread.submit(() -> {
             KeyValue<String, List<Tuple>> result = blockedClient.bzmpop(0, SortedSetOption.MIN, 10, ZSET_KEY);
@@ -123,7 +122,7 @@ public class TestBZMPop {
         future.get();
     }
 
-    @TestTemplate
+    @Test
     public void testBZMPopMultipleBlockingClients(Jedis jedis) throws ExecutionException, InterruptedException {
         String key1 = "qwe";
         String key2 = "asd";

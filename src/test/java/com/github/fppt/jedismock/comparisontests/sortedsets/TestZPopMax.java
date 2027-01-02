@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.resps.Tuple;
 
@@ -12,12 +11,12 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZPopMax {
 
     private static final String ZSET_KEY = "myzset";
 
-    @TestTemplate
+    @Test
     public void testZPopMaxFromSingleKey(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 0, "a");
         jedis.zadd(ZSET_KEY, 1, "b");
@@ -28,7 +27,7 @@ public class TestZPopMax {
         assertThat(jedis.zpopmax(ZSET_KEY)).isEqualTo(new Tuple("a", 0.0));
     }
 
-    @TestTemplate
+    @Test
     public void testZPopMaxWithCount(Jedis jedis) {
         jedis.zadd(ZSET_KEY, 0, "a");
         jedis.zadd(ZSET_KEY, 1, "b");
@@ -41,12 +40,12 @@ public class TestZPopMax {
         assertThat(jedis.zpopmax(ZSET_KEY, 2)).isEqualTo(expected);
     }
 
-    @TestTemplate
+    @Test
     public void testZPopMaxFromEmptyKey(Jedis jedis) {
         assertThat(jedis.zpopmax(ZSET_KEY)).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void testZPopMinWithNegativeCount(Jedis jedis) {
         jedis.set(ZSET_KEY, "foo");
         assertThatThrownBy(() -> jedis.zpopmax(ZSET_KEY, -1))

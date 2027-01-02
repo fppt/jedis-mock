@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.streams;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.StreamEntryID;
 
@@ -13,7 +12,7 @@ import java.util.StringJoiner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class XLenTests {
     Random r;
     @BeforeEach
@@ -31,7 +30,7 @@ public class XLenTests {
         return joiner.toString();
     }
 
-    @TestTemplate
+    @Test
     void whenStreamDoesNotExist_ensureReturnsZero(Jedis jedis) {
         for (int i = 0; i < 100; ++i) {
             String key = getRandomString(r.nextInt(21));
@@ -40,7 +39,7 @@ public class XLenTests {
         }
     }
 
-    @TestTemplate
+    @Test
     void whenStreamExists_ensureReturnsActualSize(Jedis jedis) {
         for (int i = 0; i < 100; ++i) {
             String key = getRandomString(r.nextInt(21));

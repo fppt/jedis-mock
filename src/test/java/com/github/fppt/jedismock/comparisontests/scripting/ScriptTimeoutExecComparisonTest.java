@@ -1,10 +1,9 @@
 package com.github.fppt.jedismock.comparisontests.scripting;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import com.github.fppt.jedismock.comparisontests.TestErrorMessages;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
@@ -28,10 +27,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code BUSY}. The transaction is discarded, so the connection is no longer in
  * MULTI state afterwards.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class ScriptTimeoutExecComparisonTest {
 
-    @TestTemplate
+    @Test
     public void execAndScriptTimeout(Jedis jedis, HostAndPort hostAndPort) {
         jedis.configSet("lua-time-limit", "50");
         jedis.set("xx", "1");

@@ -1,9 +1,8 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 
@@ -14,7 +13,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestZRangeByLex {
 
     private final String key = "mykey";
@@ -30,13 +29,13 @@ public class TestZRangeByLex {
         assertThat(result).isEqualTo(4L);
     }
 
-    @TestTemplate
+    @Test
     void zrangebylexNonExistingKey(Jedis jedis) {
         assertThat(jedis.zrangeByLex("nosuchkey", "-", "+")).isEmpty();
         assertThat(jedis.zrevrangeByLex("nosuchkey", "+", "-")).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void unsignedComparison(Jedis jedis) {
         byte[] key = "f".getBytes();
         byte[] v1 = new byte[]{0x7F};
@@ -47,32 +46,32 @@ public class TestZRangeByLex {
         assertThat(result).containsExactly(v1, v2);
     }
 
-    @TestTemplate
+    @Test
     public void zrangebylexKeysCorrectOrderUnbounded(Jedis jedis) {
         List<String> results = jedis.zrangeByLex(key, "-", "+");
         assertThat(results).containsExactly("aaa", "bbb", "ccc", "ddd");
     }
 
-    @TestTemplate
+    @Test
     void zrangebylexKeysCorrectOrderBounded(Jedis jedis) {
         List<String> results = jedis.zrangeByLex(key, "[bbb", "(ddd");
         assertThat(results).containsExactly("bbb", "ccc");
     }
 
-    @TestTemplate
+    @Test
     public void zrevrangebylexKeysCorrectOrderUnbounded(Jedis jedis) {
         List<String> results = jedis.zrevrangeByLex(key, "+", "-");
         assertThat(results).containsExactly("ddd", "ccc", "bbb", "aaa");
     }
 
-    @TestTemplate
+    @Test
     void zrevrangebylexKeysCorrectOrderBounded(Jedis jedis) {
         List<String> results = jedis.zrevrangeByLex(key, "[ddd", "(bbb");
         assertThat(results).containsExactly("ddd", "ccc");
     }
 
 
-    @TestTemplate
+    @Test
     public void zrangebylexKeysThrowsOnIncorrectParameters(Jedis jedis) {
         assertThatThrownBy(() -> jedis.zrangeByLex(key, "b", "[d"))
                 .isInstanceOf(JedisDataException.class);
@@ -84,17 +83,17 @@ public class TestZRangeByLex {
                 .isInstanceOf(JedisDataException.class);
     }
 
-    @TestTemplate
+    @Test
     public void zrangebylexLimit(Jedis jedis) {
         assertThat(jedis.zrangeByLex(key, "[a", "(c", 0, 1)).containsExactly("aaa");
     }
 
-    @TestTemplate
+    @Test
     public void zrevrangebylexLimit(Jedis jedis) {
         assertThat(jedis.zrevrangeByLex(key, "(c", "[a", 0, 1)).containsExactly("bbb");
     }
 
-    @TestTemplate
+    @Test
     public void zrangebylexNegativeLimit(Jedis jedis) {
         assertThat(jedis.zrangeByLex(key, "[a", "(c", 0, -1)).containsExactly("aaa", "bbb");
     }

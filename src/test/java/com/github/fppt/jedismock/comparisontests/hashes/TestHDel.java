@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.hashes;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 
 import java.util.HashMap;
@@ -11,10 +10,10 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestHDel {
 
-    @TestTemplate
+    @Test
     public void whenHDeleting_EnsureValuesAreRemoved(Jedis jedis) {
         String field = "my-field-2";
         String hash = "my-hash-2";
@@ -27,7 +26,7 @@ public class TestHDel {
         assertThat(jedis.hget(hash, field)).isNull();
     }
 
-    @TestTemplate
+    @Test
     void whenHDeletingWithManyArguments_EnsureValuesAreRemoved(Jedis jedis) {
         Map<String, String> hash = new HashMap<>();
         hash.put("key1", "1");
@@ -38,7 +37,7 @@ public class TestHDel {
         assertThat(jedis.hgetAll("foo")).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     void whenHDeletingWithNoArguments_EnsureErrorReturn(Jedis jedis) {
         Map<String, String> hash = new HashMap<>();
         hash.put("key1", "1");

@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.streams;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.StreamEntryID;
 import redis.clients.jedis.exceptions.JedisDataException;
@@ -13,12 +12,12 @@ import java.util.Collections;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class XAddTests {
 
     private static final java.util.Map<String, String> HASH = Collections.singletonMap("a", "b");
 
-    @TestTemplate
+    @Test
     void whenAllOptionsUsed_ensureWorksCorrect(Jedis jedis) {
         jedis.xadd(
             "s",
@@ -40,7 +39,7 @@ public class XAddTests {
         assertThat(jedis.xlen("s")).isEqualTo(2);
     }
 
-    @TestTemplate
+    @Test
     void whenLimitOptionIsUsedWithoutTilda_ensureThrowsException(Jedis jedis) {
         jedis.xadd(
                 "s",
@@ -62,7 +61,7 @@ public class XAddTests {
         assertThat(jedis.xlen("s")).isEqualTo(2);
     }
 
-    @TestTemplate
+    @Test
     void whenLimitIsProvided_ensureDoesNotExceed(Jedis jedis) {
         jedis.xadd("s", new StreamEntryID(0, 1), HASH);
         jedis.xadd("s", new StreamEntryID(0, 2), HASH);
@@ -79,7 +78,7 @@ public class XAddTests {
         assertThat(len >= 3).isTrue();
     }
 
-    @TestTemplate
+    @Test
     void whenAddedIdIsLowerThanMinId_ensureStreamIsEmpty(Jedis jedis) {
         jedis.xadd("s", new StreamEntryID(0, 1), HASH);
         jedis.xadd("s", new StreamEntryID(0, 2), HASH);
@@ -95,7 +94,7 @@ public class XAddTests {
         assertThat(jedis.xlen("s")).isEqualTo(0);
     }
 
-    @TestTemplate
+    @Test
     void whenNomkstream_ensureReturnsNull(Jedis jedis) {
         assertThat(jedis.xadd(
                 "s",
@@ -152,7 +151,7 @@ public class XAddTests {
         )).isNull();
     }
 
-    @TestTemplate
+    @Test
     void whenZeroId_ensureThrowsException(Jedis jedis) {
         assertThatThrownBy(
                 () -> jedis.xadd("s", XAddParams.xAddParams().id("0"), HASH)
@@ -161,7 +160,7 @@ public class XAddTests {
                 .hasMessage("ERR The ID specified in XADD must be greater than 0-0");
     }
 
-    @TestTemplate
+    @Test
     void xaddToExistingStreamDoesNotClearTtl(Jedis jedis) {
         jedis.xadd("s", XAddParams.xAddParams().id(1), HASH);
         jedis.expire("s", 100L);

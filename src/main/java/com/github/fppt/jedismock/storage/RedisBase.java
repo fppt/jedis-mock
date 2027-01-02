@@ -9,6 +9,7 @@ import com.github.fppt.jedismock.datastructures.RMSet;
 import com.github.fppt.jedismock.datastructures.streams.RMStream;
 import com.github.fppt.jedismock.datastructures.RMString;
 import com.github.fppt.jedismock.datastructures.RMZSet;
+import com.github.fppt.jedismock.datastructures.RandomSampler;
 import com.github.fppt.jedismock.datastructures.Slice;
 import com.github.fppt.jedismock.exception.ArgumentException;
 import com.github.fppt.jedismock.operations.functions.FunctionInfo;
@@ -22,8 +23,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -32,6 +35,7 @@ import java.util.stream.Collectors;
  */
 public class RedisBase {
     private final Supplier<Clock> clockSupplier;
+    private final Supplier<Random> randomSupplier;
     private final RedisConfiguration configuration;
     private final SubscriptionRegistry subscriptionRegistry;
     private final int dbIndex;
@@ -48,7 +52,13 @@ public class RedisBase {
 
     public RedisBase(Supplier<Clock> clockSupplier, RedisConfiguration configuration,
                      SubscriptionRegistry subscriptionRegistry, int dbIndex) {
+        this(clockSupplier, ThreadLocalRandom::current, configuration, subscriptionRegistry, dbIndex);
+    }
+
+    RedisBase(Supplier<Clock> clockSupplier, Supplier<Random> randomSupplier, RedisConfiguration configuration,
+              SubscriptionRegistry subscriptionRegistry, int dbIndex) {
         this.clockSupplier = Objects.requireNonNull(clockSupplier);
+        this.randomSupplier = Objects.requireNonNull(randomSupplier);
         this.configuration = Objects.requireNonNull(configuration);
         this.subscriptionRegistry = Objects.requireNonNull(subscriptionRegistry);
         this.dbIndex = dbIndex;
@@ -95,6 +105,14 @@ public class RedisBase {
 
     public Clock getClock() {
         return clockSupplier.get();
+    }
+
+    public Random getRandom() {
+        return randomSupplier.get();
+    }
+
+    public Slice randomKey() {
+        return RandomSampler.sampleOne(keyValueStorage.liveKeys(), getRandom());
     }
 
     public Set<Slice> keys() {

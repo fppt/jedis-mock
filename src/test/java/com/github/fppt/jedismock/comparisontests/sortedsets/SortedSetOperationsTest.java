@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.sortedsets;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisDataException;
 import redis.clients.jedis.resps.Tuple;
@@ -14,10 +13,10 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class SortedSetOperationsTest {
 
-    @TestTemplate
+    @Test
     public void zcardEmptyKey(Jedis jedis) {
         String key = "mykey";
 
@@ -26,7 +25,7 @@ public class SortedSetOperationsTest {
         assertThat(result).isEqualTo(0L);
     }
 
-    @TestTemplate
+    @Test
     public void zcardReturnsCount(Jedis jedis) {
         String key = "mykey";
         Map<String, Double> members = new HashMap<>();
@@ -40,7 +39,7 @@ public class SortedSetOperationsTest {
         assertThat(result).isEqualTo(2L);
     }
 
-    @TestTemplate
+    @Test
     public void zrangeKeysCorrectOrder(Jedis jedis) {
         String key = "mykey";
         Map<String, Double> members = new HashMap<>();
@@ -57,7 +56,7 @@ public class SortedSetOperationsTest {
         assertThat(results).containsExactly("myvalue1", "myvalue2", "myvalue3", "myvalue4");
     }
 
-    @TestTemplate
+    @Test
     public void zrangeIndexOutOfRange(Jedis jedis) {
         String key = "mykey";
         Map<String, Double> members = new HashMap<>();
@@ -75,7 +74,7 @@ public class SortedSetOperationsTest {
         assertThat(results).isEmpty();
     }
 
-    @TestTemplate
+    @Test
     public void zrangeWithScores(Jedis jedis) {
         String key = "mykey";
         Map<String, Double> members = new HashMap<>();
@@ -96,7 +95,7 @@ public class SortedSetOperationsTest {
                 new Tuple("myvalue4", 20d));
     }
 
-    @TestTemplate
+    @Test
     public void zscore(Jedis jedis) {
         String key = "a_key";
         Map<String, Double> members = new HashMap<>();
@@ -113,7 +112,7 @@ public class SortedSetOperationsTest {
         assertThat(jedis.zscore(key, "ccc")).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void testGetOperation(Jedis jedis) {
         String key = "a_key";
         Map<String, Double> members = new HashMap<>();

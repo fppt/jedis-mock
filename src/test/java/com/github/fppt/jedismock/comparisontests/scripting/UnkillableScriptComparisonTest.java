@@ -1,10 +1,10 @@
 package com.github.fppt.jedismock.comparisontests.scripting;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import com.github.fppt.jedismock.comparisontests.Skip;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.HostAndPort;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.exceptions.JedisBusyException;
@@ -17,6 +17,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
+import static com.github.fppt.jedismock.comparisontests.KeyValueStore.Implementation.VALKEY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -31,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <p>Every busy script here spins for a bounded time (polling {@code TIME}) so an
  * unkillable one never leaves the shared server stuck.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class UnkillableScriptComparisonTest {
 
     private static final String UNKILLABLE_MESSAGE = "UNKILLABLE Sorry the script already executed write commands "
@@ -68,7 +69,10 @@ public class UnkillableScriptComparisonTest {
         busyClient.close();
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The BUSY check before SCRIPT KILL replies BUSY Valkey."
+                    + " The expected BUSY reply identifies Redis.")
     public void scriptThatWroteCannotBeKilled(Jedis jedis) throws Exception {
         Future<Object> result = runBusy(c -> c.eval("redis.call('set', KEYS[1], 'y') " + SPIN, List.of("k"), List.of()));
 
@@ -84,7 +88,10 @@ public class UnkillableScriptComparisonTest {
         assertThat(jedis.get("k")).isEqualTo("y");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The BUSY check before SCRIPT KILL replies BUSY Valkey."
+                    + " The expected BUSY reply identifies Redis.")
     public void writeRejectedForArityLeavesScriptKillable(Jedis jedis) throws Exception {
         String script = "redis.pcall('del') " + SPIN;
         String sha = jedis.scriptLoad(script);
@@ -101,7 +108,10 @@ public class UnkillableScriptComparisonTest {
                 .hasMessage("ERR Script killed by user with SCRIPT KILL... script: " + sha + ", on @user_script:1.");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The BUSY check before SCRIPT KILL replies BUSY Valkey."
+                    + " The expected BUSY reply identifies Redis.")
     public void writeThatFailsAtExecutionStillMakesScriptUnkillable(Jedis jedis) throws Exception {
         jedis.set("k", "abc");
         Future<Object> result = runBusy(c -> c.eval("redis.pcall('incr', KEYS[1]) " + SPIN, List.of("k"), List.of()));
@@ -117,7 +127,10 @@ public class UnkillableScriptComparisonTest {
         assertThat(jedis.get("k")).isEqualTo("abc");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The concurrent function check replies BUSY Valkey."
+                    + " The expected BUSY reply identifies Redis.")
     public void functionThatWroteCannotBeKilledByEitherCommand(Jedis jedis) throws Exception {
         jedis.functionLoad("#!lua name=lib\n"
                 + "redis.register_function('w', function(KEYS, ARGV) redis.call('set', KEYS[1], 'z') " + SPIN + " end)\n");
@@ -139,7 +152,9 @@ public class UnkillableScriptComparisonTest {
         assertThat(jedis.get("k")).isEqualTo("z");
     }
 
-    @TestTemplate
+    @Test
+    @Skip(value = VALKEY,
+            description = "The concurrent script check replies BUSY Valkey. The expected BUSY reply identifies Redis.")
     public void writeFlagDoesNotLeakIntoTheNextScript(Jedis jedis) throws Exception {
         Future<Object> first = runBusy(c -> c.eval("redis.call('set', KEYS[1], 'y') " + SPIN, List.of("k"), List.of()));
         assertBusy(jedis, BUSY_SCRIPT_MESSAGE);

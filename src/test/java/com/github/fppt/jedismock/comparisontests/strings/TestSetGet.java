@@ -1,8 +1,7 @@
 package com.github.fppt.jedismock.comparisontests.strings;
 
-import com.github.fppt.jedismock.comparisontests.ComparisonBase;
-import org.junit.jupiter.api.TestTemplate;
-import org.junit.jupiter.api.extension.ExtendWith;
+import com.github.fppt.jedismock.comparisontests.KeyValueStoresComparisonTest;
+import org.junit.jupiter.api.Test;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 import redis.clients.jedis.params.SetParams;
@@ -24,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * failures: arity, syntax, non-integer expiration, out-of-range expiration,
  * then WRONGTYPE.
  */
-@ExtendWith(ComparisonBase.class)
+@KeyValueStoresComparisonTest
 public class TestSetGet {
 
     private static final String WRONG_TYPE = "WRONGTYPE Operation against a key holding the wrong kind of value";
@@ -43,27 +42,27 @@ public class TestSetGet {
         return reply == null ? null : new String((byte[]) reply, StandardCharsets.UTF_8);
     }
 
-    @TestTemplate
+    @Test
     public void returnsThePreviousValueAndStillWrites(Jedis jedis) {
         jedis.set("k", "old");
         assertThat(jedis.setGet("k", "new")).isEqualTo("old");
         assertThat(jedis.get("k")).isEqualTo("new");
     }
 
-    @TestTemplate
+    @Test
     public void returnsNilForAMissingKeyAndStillWrites(Jedis jedis) {
         assertThat(jedis.setGet("k", "new")).isNull();
         assertThat(jedis.get("k")).isEqualTo("new");
     }
 
-    @TestTemplate
+    @Test
     public void distinguishesAnEmptyPreviousValueFromAMissingKey(Jedis jedis) {
         jedis.set("empty", "");
         assertThat(jedis.setGet("empty", "v")).isEqualTo("");
         assertThat(jedis.setGet("absent", "v")).isNull();
     }
 
-    @TestTemplate
+    @Test
     public void nxDeclinesTheWriteButStillReportsThePreviousValue(Jedis jedis) {
         jedis.set("k", "old");
         assertThat(jedis.setGet("k", "new", SetParams.setParams().nx())).isEqualTo("old");
@@ -74,7 +73,7 @@ public class TestSetGet {
         assertThat(jedis.get("fresh")).isEqualTo("new");
     }
 
-    @TestTemplate
+    @Test
     public void xxReportsThePreviousValueOrNilWhenThereIsNone(Jedis jedis) {
         assertThat(jedis.setGet("absent", "new", SetParams.setParams().xx())).isNull();
         assertThat(jedis.exists("absent")).isFalse();
@@ -84,14 +83,14 @@ public class TestSetGet {
         assertThat(jedis.get("k")).isEqualTo("new");
     }
 
-    @TestTemplate
+    @Test
     public void appliesTheExpirationAsUsual(Jedis jedis) {
         jedis.set("k", "old");
         assertThat(jedis.setGet("k", "new", SetParams.setParams().ex(100L))).isEqualTo("old");
         assertThat(jedis.ttl("k")).isEqualTo(100L);
     }
 
-    @TestTemplate
+    @Test
     public void keepTtlKeepsTheExpirationAndItsAbsenceClearsIt(Jedis jedis) {
         jedis.set("kept", "old", SetParams.setParams().ex(50L));
         assertThat(jedis.setGet("kept", "new", SetParams.setParams().keepTtl())).isEqualTo("old");
@@ -102,7 +101,7 @@ public class TestSetGet {
         assertThat(jedis.ttl("cleared")).isEqualTo(-1L);
     }
 
-    @TestTemplate
+    @Test
     public void reportsWrongTypeAndWritesNothing(Jedis jedis) {
         jedis.rpush("mylist", "a");
         assertThatThrownBy(() -> jedis.setGet("mylist", "v")).hasMessage(WRONG_TYPE);
@@ -119,7 +118,7 @@ public class TestSetGet {
         assertThatThrownBy(() -> jedis.setGet("myzset", "v")).hasMessage(WRONG_TYPE);
     }
 
-    @TestTemplate
+    @Test
     public void withoutGetTheSameWritesReplaceTheKeyHappily(Jedis jedis) {
         //GET is the only reason SET ever reports WRONGTYPE
         jedis.rpush("mylist", "a");
@@ -127,7 +126,7 @@ public class TestSetGet {
         assertThat(jedis.get("mylist")).isEqualTo("v");
     }
 
-    @TestTemplate
+    @Test
     public void expirationFailuresOutrankWrongType(Jedis jedis) {
         jedis.rpush("mylist", "a");
         //The expiration is validated before GET reads anything
@@ -146,14 +145,14 @@ public class TestSetGet {
         assertThat(jedis.type("mylist")).isEqualTo("list");
     }
 
-    @TestTemplate
+    @Test
     public void repeatingGetIsAccepted(Jedis jedis) {
         jedis.set("k", "old");
         assertThat(setReply(jedis, "k", "new", "GET", "GET")).isEqualTo("old");
         assertThat(jedis.get("k")).isEqualTo("new");
     }
 
-    @TestTemplate
+    @Test
     public void isBinarySafe(Jedis jedis) {
         byte[] key = "bin".getBytes(StandardCharsets.UTF_8);
         byte[] old = {'a', 0, 'b', (byte) 0xff};
@@ -163,7 +162,7 @@ public class TestSetGet {
         assertThat(jedis.get(key)).isEqualTo(fresh);
     }
 
-    @TestTemplate
+    @Test
     public void anExpiredPreviousValueReadsAsAbsent(Jedis jedis) throws InterruptedException {
         jedis.set("k", "old", SetParams.setParams().px(50L));
         Thread.sleep(150);
