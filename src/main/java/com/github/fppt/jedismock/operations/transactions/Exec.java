@@ -2,10 +2,9 @@ package com.github.fppt.jedismock.operations.transactions;
 
 import com.github.fppt.jedismock.operations.RedisCommand;
 import com.github.fppt.jedismock.operations.RedisOperation;
+import com.github.fppt.jedismock.operations.server.MockExecutor;
 import com.github.fppt.jedismock.server.Response;
 import com.github.fppt.jedismock.datastructures.Slice;
-import com.github.fppt.jedismock.exception.ArgumentException;
-import com.github.fppt.jedismock.exception.WrongValueTypeException;
 import com.github.fppt.jedismock.storage.OperationExecutorState;
 import org.slf4j.LoggerFactory;
 
@@ -63,11 +62,8 @@ public class Exec implements RedisOperation {
     private static Slice executeQueued(RedisOperation operation) {
         try {
             return operation.execute();
-        } catch (ArgumentException | IllegalArgumentException | WrongValueTypeException e) {
-            return Response.error(e.getMessage());
         } catch (RuntimeException e) {
-            LOG.error("Malformed request", e);
-            return Response.error(e.getMessage());
+            return MockExecutor.errorReply(e);
         }
     }
 }
